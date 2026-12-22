@@ -1,5 +1,8 @@
 # Entrega atual — Gasto sem repetição e tela Para onde foi
 
+2026-12-22 Prova: repetição em df6dca3: bash tests/sql/run_local.sh -> SQL SUITE VERDE; npm test -> 656 aprovados; npx vitest run -> 206 aprovados; tsc e build -> saída 0; eslint -> 0 erros; gitleaks nos 6 commits -> sem achados. Navegador não repetido hoje: os 50 aprovados de 2026-12-21 rodaram sobre o mesmo código.
+2026-12-22 Revisão: aprovado — revisão independente restrita a df6dca3, "aprovado com ressalvas", sem achado alto nem médio. Fica aberto um baixo: as opções de fatura mostram o vencimento, mas não são ordenadas por ele.
+2026-12-22 Pendência: npm audit --omit=dev -> 1 crítica, 3 altas e 1 moderada; publicação bloqueada até atualizar. Os 23 itens abertos do CHECKLIST são de obras anteriores (auditoria de segurança e conciliação de outubro) e não foram recertificados aqui.
 2026-12-21 Escopo: OBRA autorizada por Lucas ("Pode executar"); spec docs/specs/para-onde-foi.md; branch feat/para-onde-foi, base 94182f0. Só commits locais: nada enviado, instalado no banco real ou publicado.
 2026-12-21 Prova: bash tests/sql/run_local.sh -> SQL SUITE VERDE, incluindo 43 asserts desta obra; node --test tests/sql/contas-concorrencia.test.mjs -> 11 aprovados.
 2026-12-21 Prova: npm test -> 656 aprovados, 0 falhas; npx vitest run -> 206 aprovados em 29 arquivos; tsc e npm run build -> saída 0; eslint -> 0 erros, 43 avisos.
