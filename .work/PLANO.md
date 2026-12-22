@@ -1,5 +1,5 @@
-# Obra proposta — Novo visual
-Spec: docs/specs/novo-visual.md. Branch feat/novo-visual. Aguarda aprovação do Lucas; sem código ainda. Sem mudança no banco.
+# Obra atual — Novo visual
+Spec: docs/specs/novo-visual.md. Branch feat/novo-visual. Aprovado por Lucas em 22/12/2026. Sem mudança no banco.
 Antes de TSX, ler o guia do Next em node_modules/next/dist/docs. Fases em sequência, porque menu e telas compartilham o layout.
 1. Menu (CA1 a CA3): src/app/(protegido)/layout.tsx, nav-links.tsx, navegacao-movel.tsx e novo src/lib/navegacao.ts com a tabela de áreas. Verificar: npm run test:componentes e jornada que abre os 13 endereços.
 2. Enviar arquivo (CA8 a CA10): importar/page.tsx, importador-csv/index.tsx e a parte de recebimento de contas-bancarias.tsx. Verificar: jornadas de contas, fatura e XLSX; total de gastos igual após receber extrato.

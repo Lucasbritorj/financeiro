@@ -1,15 +1,16 @@
-# Obra proposta — Novo visual (aguarda aprovação)
+# Obra atual — Novo visual
 Spec: docs/specs/novo-visual.md.
-- [ ] CA1: menu em 5 áreas no computador.
-- [ ] CA2: abas e 13 endereços mantidos.
-- [ ] CA3: barra inferior no celular.
-- [ ] CA4: três respostas no início.
-- [ ] CA5: valores iguais aos das outras telas.
-- [ ] CA6: contas do mês e cotações fora do topo.
-- [ ] CA7: novo lançamento sob botão.
-- [ ] CA8: extrato segue para a conferência.
-- [ ] CA9: fatura no fluxo atual.
-- [ ] CA10: outra planilha com aviso.
+- [x] CA1: menu em 5 áreas no computador.
+- [x] CA2: abas e 13 endereços mantidos.
+- [x] CA3: barra inferior no celular.
+- [x] CA4: três respostas no início.
+- [x] CA5: valores iguais aos das outras telas.
+- [x] CA6: contas do mês e cotações fora do topo.
+- [x] CA7: novo lançamento sob botão.
+- [x] CA8: extrato segue para a conferência.
+- [x] CA9: fatura no fluxo atual.
+- [x] CA10: outra planilha com aviso.
+- [x] Suítes, segurança, revisão independente e commits locais.
 
 # Histórico publicado — Para onde foi: gasto sem repetição e cortes em reais
 Spec: docs/specs/para-onde-foi.md.
