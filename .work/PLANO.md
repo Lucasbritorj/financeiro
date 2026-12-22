@@ -1,4 +1,12 @@
-# Obra publicada em 22/12/2026 — Novo visual
+# Obra atual — IA nos gastos
+Spec: docs/specs/ia-gastos.md. Branch feat/ia-gastos. Plano aprovado em 22/12/2026 com ressalva: sem API; caminho copiar e colar escolhido pelo Lucas. Sem push, migração remota ou publicação sem OK.
+Antes de rota ou TSX, ler o guia do Next em node_modules/next/dist/docs.
+1. Categorias, regra (CA2 a CA6, CA12): src/lib/assistente/categorias.ts (seleção, texto, leitura da resposta) e migração 20261222180000_categorias_sugeridas.sql com a RPC aplicar_categorias_sugeridas, assinada e atômica, e as três categorias novas. Verificar: node --test tests/unit/assistente-categorias.test.ts e bash tests/sql/run_local.sh pelo Git Bash.
+2. Categorias, tela (CA1, CA3 a CA6, CA11): /categorias/sugestoes, com entrada em /categorias e em Para onde foi. Verificar: npm run test:componentes -- tests/componentes/sugestoes-categorias.test.tsx.
+3. Resumo do mês (CA7 a CA11): src/lib/assistente/resumo.ts e bloco em /analise. Reusar montarContexto, sugerirCortes e consultarPrevisao. Verificar: node --test tests/unit/assistente-resumo.test.ts e componente.
+4. Navegador local, seis larguras, dois temas, axe, suítes completas, segurança e revisão independente. Publicação e migração só com novo OK.
+
+# Histórico publicado — Novo visual
 Spec: docs/specs/novo-visual.md. Branch feat/novo-visual. Aprovado por Lucas em 22/12/2026. Sem mudança no banco.
 Antes de TSX, ler o guia do Next em node_modules/next/dist/docs. Fases em sequência, porque menu e telas compartilham o layout.
 1. Menu (CA1 a CA3): src/app/(protegido)/layout.tsx, nav-links.tsx, navegacao-movel.tsx e novo src/lib/navegacao.ts com a tabela de áreas. Verificar: npm run test:componentes e jornada que abre os 13 endereços.

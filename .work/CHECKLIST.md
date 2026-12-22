@@ -1,4 +1,20 @@
-# Obra atual — Novo visual
+# Obra atual — IA nos gastos
+Spec: docs/specs/ia-gastos.md.
+- [ ] CA1: lista exata antes de copiar, com opção de desmarcar.
+- [ ] CA2: só nome de lugar de compra no cartão.
+- [ ] CA3: resposta validada contra a lista e as categorias.
+- [ ] CA4: revisão e gravação tudo ou nada.
+- [ ] CA5: regra só com nome literal; existente não é trocada.
+- [ ] CA6: categorias padrão com um clique.
+- [ ] CA7: texto inteiro visível antes de copiar.
+- [ ] CA8: número só do app.
+- [ ] CA9: só totais; mês parcial marcado.
+- [ ] CA10: sem recomendação de investimento.
+- [ ] CA11: nada sai do app sem copiar.
+- [ ] CA12: lote assinado, isolado e com teto.
+- [ ] Fase 4: suítes, segurança, revisão independente e commits locais.
+
+# Histórico publicado — Novo visual
 Spec: docs/specs/novo-visual.md.
 - [x] CA1: menu em 5 áreas no computador.
 - [x] CA2: abas e 13 endereços mantidos.
