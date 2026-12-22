@@ -11,7 +11,7 @@ export default function SeletorMes({
 }: {
   mes: string;
   proximoAtivo: boolean;
-  base?: '/dashboard'|'/analise';
+  base?: '/dashboard'|'/analise'|'/para-onde-foi';
 }) {
   const ano = mes.slice(0, 4);
   const anterior = deslocarMes(mes, -1);

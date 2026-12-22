@@ -126,7 +126,7 @@ test("campo vazio sugere todas as rotas", async () => {
   await abrir(user);
 
   const opcoes = await screen.findAllByRole("option");
-  expect(opcoes.length).toBe(10); // inclui Planejamento, também disponível no menu principal
+  expect(opcoes.length).toBe(11); // inclui Para onde foi, Planejamento, também disponível no menu principal
 });
 
 test("frase ambígua mostra o motivo da recusa, sem opção executável", async () => {

@@ -278,6 +278,55 @@ test('contas: importar, vincular sem duplicar gasto, conferir saldo e reabrir',a
  await page.getByText('Conexão pessoal com Meu Pluggy',{exact:true}).click();await expect(page.getByText('A integração ainda precisa ser configurada pelo titular. Você pode continuar usando arquivos de extrato.')).toBeVisible();
 });
 
+test('contas: gasto lançado à mão não é registrado de novo e lançamento solto não deixa fechar',async({page,conta})=>{
+ test.setTimeout(120_000);
+ expect((await conta.db.rpc('criar_conta_bancaria',{p_nome:'Conta sem repetição',p_saldo_inicial:10000,p_data_inicial:'2026-09-01'})).error).toBeNull();
+ const lancar=async(descricao:string,valor:number,data:string)=>{const r=await conta.db.rpc('processar_transacao_completa',{p_descricao:descricao,p_valor_total:valor,p_tipo:'DESPESA',p_forma_pagamento:'DEBITO',p_data_compra:data});expect(r.error).toBeNull();return (r.data as {transacao_id:string}).transacao_id;};
+ const mercado=await lancar('Mercado à mão',1234,'2026-09-02');const solto=await lancar('Farmácia digitada errado',990,'2026-09-05');
+ await page.goto('/contas');await page.getByLabel('Mês da conferência').fill('2026-09');
+ await page.getByLabel('Arquivo para a conta selecionada').setInputFiles({name:'extrato.csv',mimeType:'text/csv',buffer:Buffer.from('Data;Descrição;Valor\n03/09/2026;MERCADO CENTRAL;-12,34\n10/09/2026;PADARIA;-5,00','utf8')});
+ const linha=page.getByRole('region',{name:'Movimentação MERCADO CENTRAL'});const tratar=linha.getByLabel('Como tratar esta movimentação');
+ await expect(linha).toContainText('Já existe lançamento com este valor');await expect(tratar.locator('option[value=NOVA]')).toHaveCount(0);
+ const soltos=page.getByRole('region',{name:'Lançamentos sem conta'});await expect(soltos.getByRole('listitem')).toHaveCount(2);
+ await tratar.selectOption('VINCULAR:'+mercado);await linha.getByRole('button',{name:'Confirmar tratamento'}).click();await expect(linha).toContainText('Conciliada');
+ const padaria=page.getByRole('region',{name:'Movimentação PADARIA'});await padaria.getByLabel('Como tratar esta movimentação').selectOption('NOVA');await padaria.getByRole('button',{name:'Confirmar tratamento'}).click();await expect(padaria).toContainText('Conciliada');
+ await expect(soltos.getByRole('listitem')).toHaveCount(1);
+ await page.getByLabel('Saldo final no banco em reais').fill('82,66');await page.getByRole('button',{name:'Conferir e fechar até esta data'}).click();
+ await expect(page.getByText(/não estão em nenhuma conta/)).toBeVisible();
+ await page.screenshot({path:test.info().outputPath('contas-sem-repeticao.png'),fullPage:true});
+ expect((await conta.db.rpc('excluir_transacao',{p_transacao_id:solto})).error).toBeNull();
+ await page.getByRole('button',{name:'Atualizar conferência'}).click();await expect(soltos).toContainText('Nenhum lançamento deste mês está fora das contas.');
+ await page.getByLabel('Saldo final no banco em reais').fill('82,66');await page.getByRole('button',{name:'Conferir e fechar até esta data'}).click();
+ await expect(page.getByText('Fechado até 2026-09-30.')).toBeVisible();
+ const gastos=await conta.db.from('vw_movimentos_competencia').select('valor_total');expect(gastos.data!.reduce((s,t)=>s+t.valor_total,0)).toBe(1734);
+});
+
+test('para onde foi: soma igual ao Dashboard, cortes em reais, selo e telas',async({page,conta})=>{
+ test.setTimeout(180_000);
+ const erros:string[]=[];page.on('pageerror',e=>erros.push(e.message));page.on('console',m=>{if(m.type()==='error')erros.push(m.text());});
+ const atual=hojeSaoPaulo().slice(0,7);const mes=(n:number)=>{const [a,m]=atual.split('-').map(Number);return new Date(Date.UTC(a,m-1-n,1)).toISOString().slice(0,7);};
+ const cat=await conta.db.rpc('criar_categoria',{p_nome:'Restaurantes fictícios'});expect(cat.error).toBeNull();
+ const lancar=async(descricao:string,valor:number,data:string,categoria?:string)=>{const r=await conta.db.rpc('processar_transacao_completa',{p_descricao:descricao,p_valor_total:valor,p_tipo:'DESPESA',p_forma_pagamento:'DEBITO',p_data_compra:data});expect(r.error).toBeNull();if(categoria)expect((await conta.db.rpc('definir_categoria_transacao',{p_transacao_id:(r.data as {transacao_id:string}).transacao_id,p_categoria_id:categoria})).error).toBeNull();};
+ const id=(cat.data as {categoria_id:string}).categoria_id;
+ await lancar('BAR DO TESTE',30000,mes(3)+'-05',id);await lancar('BAR DO TESTE',60000,mes(2)+'-05',id);await lancar('BAR DO TESTE',90000,mes(1)+'-05',id);
+ await lancar('ESTABELECIMENTO COM NOME MUITO COMPRIDO PARA CABER NO CELULAR',12345,mes(1)+'-08');
+ await page.goto('/para-onde-foi');
+ const totais=page.getByRole('region',{name:'Total por mês'});await expect(totais).toContainText('R$ 1.023,45');await expect(totais.getByText('parcial',{exact:true})).toHaveCount(3);
+ const cortes=page.getByRole('region',{name:'Onde cortar'});await expect(cortes).toContainText('Restaurantes fictícios');await expect(cortes).toContainText('R$ 300,00');await expect(cortes).toContainText('Prévia');
+ await page.getByRole('region',{name:'Destino por categoria'}).getByText('Restaurantes fictícios').click();await expect(page.getByText('BAR DO TESTE',{exact:true})).toBeVisible();
+ for(const largura of [320,375,768,1280,1440]){
+  await page.setViewportSize({width:largura,height:900});
+  for(const tema of ['claro','escuro']){
+   await page.evaluate(t=>document.documentElement.setAttribute('data-tema',t),tema);
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+   if([375,1280].includes(largura)){await page.screenshot({path:test.info().outputPath(`para-onde-foi-${largura}-${tema}.png`),fullPage:true});const a11y=await new AxeBuilder({page}).analyze();expect(a11y.violations).toEqual([]);}
+  }
+ }
+ await page.getByRole('link',{name:'Classificar estes gastos'}).click();await expect(page.getByText('ESTABELECIMENTO COM NOME MUITO COMPRIDO PARA CABER NO CELULAR').first()).toBeVisible();await expect(page.getByText('BAR DO TESTE')).toHaveCount(0);
+ await page.goto('/dashboard?mes='+mes(1));await expect(page.getByText('R$ 1.023,45').first()).toBeVisible();
+ expect(erros).toEqual([]);
+});
+
 test('OCR: PDF digitalizado é lido localmente e permanece para revisão',async({page,conta})=>{
  test.setTimeout(180_000);
  const c=await conta.db.rpc('criar_conta_bancaria',{p_nome:'Conta OCR',p_saldo_inicial:0,p_data_inicial:'2030-10-01'});expect(c.error).toBeNull();
