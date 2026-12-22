@@ -31,6 +31,9 @@ const csp = [
 const nextConfig: NextConfig = {
   // Isola esta verificação do build de funcionalidades em outra execução.
   distDir: process.env.E2E_CSP_BUILD === '1' ? '.next-csp' : '.next',
+  // A planilha só é lida no navegador. Empacotar o exceljs no servidor falha:
+  // o unzipper corrigido cita o SDK da Amazon, opcional e não instalado.
+  serverExternalPackages: ['exceljs'],
   async headers() {
     return [
       {
