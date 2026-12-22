@@ -42,7 +42,7 @@ Chamada automática por API, conversa dentro do app, sugestão de investimento, 
 - Número inventado na leitura do mês → a IA faz conta → valores prontos no texto e pedido explícito; o app não mostra nem grava essa leitura.
 - Migração em produção falha no meio → dado real → backup restaurado antes e OK próprio do Lucas.
 
-**Onde o pedido pode não ser o melhor caminho:** hoje há um só mês, uma só fatura, tudo sem categoria e sem renda. Comparar, prever e sugerir economia com isso daria leitura vazia. Por isso a parte A vem primeiro, e a parte B só rende depois de três meses de extratos e faturas.
+**Onde o pedido pode não ser o melhor caminho:** com pouco histórico lançado, comparar, prever e sugerir economia daria leitura vazia. Por isso a parte A vem primeiro, e a parte B só rende depois de três meses de extratos e faturas.
 
 **Limites conhecidos:** na dúvida, a compra fica de fora da lista (loja chamada "Ted Baker" parece TED). Data por extenso ("03 de junho") continua no nome, porque também é nome de rua. Formato novo de banco pode passar: por isso a lista é visível antes de copiar.
 

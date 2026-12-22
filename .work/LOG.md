@@ -9,6 +9,9 @@
 2026-12-22 Revisão: aprovado — rodada 2, revisor independente no eixo da spec, "aprovado com ressalvas", sem achado alto. Os achados médios foram corrigidos e reconferidos por ele. A última regressão que ele apontou (compra "PAG *LOJA" saía da lista) foi corrigida com teste depois do parecer e não voltou ao revisor. Segurança e padrões não foram revisados de novo após as correções.
 2026-12-22 Autorização: Lucas autorizou enviar ao GitHub e abrir o PR, a revisão de segurança, a migração 20261222180000 no banco real com backup testado antes e a publicação.
 2026-12-22 Nota: a correção da média também muda a tela já publicada Para onde foi. Falta publicar: migração 20261222180000 só está no banco local.
+2026-12-22 Prova: revisão de segurança independente da branch no commit 545cba8 -> aprovado, nenhum achado alto ou médio; produção não foi acessada por ela.
+2026-12-22 Prova: CI do PR 29 falhou no npm audit por alerta novo em es-toolkit (indireta, via recharts). Atualizada de 1.49.0 para 1.54.0, só no lock -> npm audit --omit=dev 0; npm test 745/745; componentes 269/269; tsc 0.
+2026-12-22 Prova: backup do banco real restaurado e conferido em 60 tabelas, antes da migração; instalação ensaiada no banco local com rollback.
 
 # Novo visual (branch feat/novo-visual)
 
