@@ -2,7 +2,7 @@
 
 **Pronto significa:** CA1 a CA10 passam em componente e navegador; as suítes atuais seguem verdes; telas vistas em 320, 375, 768, 1024, 1280 e 1440 px, nos dois temas, sem violação do axe.
 
-Estado: aprovado por Lucas em 22/12/2026 ("Aprovo o plano"). Sem push nem publicação nesta obra.
+Estado: aprovado por Lucas em 22/12/2026 ("Aprovo o plano"). Publicado em 22/12/2026 (PR 28, merge f7293c6).
 
 ## Objetivo
 As telas precisam responder logo "quanto gastei, quanto falta pagar e o que preciso conferir", e o envio de extrato e fatura não pode depender de saber qual tela abrir.

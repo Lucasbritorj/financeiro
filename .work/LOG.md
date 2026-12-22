@@ -1,5 +1,8 @@
 # Novo visual (branch feat/novo-visual)
 
+2026-12-22 Prova: publicação do novo visual autorizada pelo Lucas -> PR 28 com os 5 jobs do CI verdes no commit 681d5b0, merge f7293c6 na master, deployment dpl_GRL3qcFXY5Y5RZbBd5569yj4AaTV pronto em produção.
+2026-12-22 Prova: npm run smoke em financeiro-seven-gamma -> 3 verificações verdes; Chromium 1440 e 375 no login -> service worker instalado, sem erro de console nem sobra lateral; telas internas sem sessão -> 307 para /login; Vercel -> nenhum erro de execução na última hora.
+2026-12-22 Nota: financeiro-brito-s não segue a master sozinho e foi apontado à mão para o deployment novo; continua atrás do login da Vercel. Falta a conferência com sessão real do Lucas.
 2026-12-22 Prova: npm test -> 692 aprovados; componentes -> 237 aprovados; tsc -> 0; lint -> 0 erros, 42 avisos; Chromium 1440 e 320 com build e banco local -> 67 aprovados, 1 pulado (só roda no computador). Depois dos dois últimos ajustes (motivo da falha de leitura e cancelar OCR), build novo e 27 jornadas de envio, fatura, contas e novo visual -> aprovadas, 1 pulada. Telas conferidas em captura.
 2026-12-22 Segurança: npm audit --omit=dev -> 0; gitleaks no diff -> sem achados; banco, API e proxy não mudaram.
 2026-12-22 Revisão: aprovado — dois revisores independentes, "aprovado com ressalvas"; os achados médios foram corrigidos e o eixo da spec, reconferido, virou "aprovado", condicionado à suíte verde. O revisor do eixo de padrões não reconferiu a correção dele. Os dois últimos ajustes saíram dessa reconferência e têm teste próprio, sem nova revisão.
