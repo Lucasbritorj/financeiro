@@ -1,5 +1,6 @@
 # Atualização das bibliotecas com falha de segurança (branch fix/dependencias-seguranca)
 
+2026-12-22 Correção: painel abria no mês da última parcela futura; agora abre no mês atual e a seta ainda alcança as parcelas. Prova: teste vermelho e depois verde; unidade 657, componentes 206, lint 0 erros, build ok; Chromium com cobrança até abril de 2027 abre em dezembro de 2026. Ainda não publicado.
 2026-12-22 Entrega: PR 27 com CI verde, merge deb91fd na master; Vercel dpl_8qSbRfYCGy8rz5VSHPjMag6QdTmj no ar. O alias financeiro-brito-s não segue publicação pelo GitHub e foi apontado à mão; financeiro-seven-gamma segue sozinho.
 2026-12-22 Prova: backup restaurado (60 tabelas) -> migração 20261221210000 em transação única -> dados anteriores idênticos e permissões conferidas; smoke de produção 3/3; Chromium 1280 e 375 px sem erro de console. Falta a conferência com login do Lucas.
 2026-12-22 Revisão de segurança do PR 27: nenhum achado alto ou médio.

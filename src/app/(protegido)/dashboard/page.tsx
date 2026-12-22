@@ -36,7 +36,7 @@ export default async function DashboardPage({
   const sp = await searchParams;
 
   // Descobre o mês mais recente com lançamento (a competência mais alta):
-  // é o default do dashboard, para nunca cair num mês vazio por acaso.
+  // limita o avanço do seletor e, se já passou, é o default do dashboard.
   const { data: ultimaTx, error: ultimoErro } = await supabase
     .from("vw_movimentos_competencia")
     .select("data_compra")

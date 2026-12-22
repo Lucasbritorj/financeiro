@@ -70,7 +70,7 @@ export type JanelaMes = {
 
 /**
  * Prioridade do mês exibido: query string válida > mês mais recente com dados
- * > mês atual. Nunca cai num mês vazio por acaso.
+ * > mês atual. Parcela futura não conta para a abertura: com ela, abre no atual.
  *
  * A navegação avança só até o mês corrente OU o mês mais recente com dados —
  * o que for maior, para um lançamento futuro continuar alcançável.
@@ -81,7 +81,8 @@ export function resolverJanela(args: {
   mesCorrente: string;
 }): JanelaMes {
   const { mesQuery, mesComDados, mesCorrente } = args;
-  const mes = ehMesValido(mesQuery) ? mesQuery : (mesComDados ?? mesCorrente);
+  const recente = mesComDados && mesComDados < mesCorrente ? mesComDados : mesCorrente;
+  const mes = ehMesValido(mesQuery) ? mesQuery : recente;
   const teto = mesComDados && mesComDados > mesCorrente ? mesComDados : mesCorrente;
   return {
     mes,
