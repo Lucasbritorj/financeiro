@@ -1,4 +1,17 @@
-# Obra atual — Para onde foi: gasto sem repetição e cortes em reais
+# Obra proposta — Novo visual (aguarda aprovação)
+Spec: docs/specs/novo-visual.md.
+- [ ] CA1: menu em 5 áreas no computador.
+- [ ] CA2: abas e 13 endereços mantidos.
+- [ ] CA3: barra inferior no celular.
+- [ ] CA4: três respostas no início.
+- [ ] CA5: valores iguais aos das outras telas.
+- [ ] CA6: contas do mês e cotações fora do topo.
+- [ ] CA7: novo lançamento sob botão.
+- [ ] CA8: extrato segue para a conferência.
+- [ ] CA9: fatura no fluxo atual.
+- [ ] CA10: outra planilha com aviso.
+
+# Histórico publicado — Para onde foi: gasto sem repetição e cortes em reais
 Spec: docs/specs/para-onde-foi.md.
 - [x] CA1: linha compatível não vira segundo gasto.
 - [x] CA2: desfazer e registrar de novo recusa; vincular funciona.
