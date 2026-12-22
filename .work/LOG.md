@@ -1,3 +1,8 @@
+# IA nos gastos (branch feat/ia-gastos)
+
+2026-12-22 Decisão do Lucas: sem API; copiar e colar no Claude Pro. Plano aprovado com essa ressalva.
+2026-12-22 Prova: fase 3 (resumo do mês) -> vermelho e depois verde; unidade do resumo 13/13, componente de Análise 8/8, tsc 0, eslint limpo. A leitura do código achou e corrigiu três falhas: mês encerrado sem conferência não ia como parcial, mês sem renda mostrava saldo negativo e previsão sem conta cadastrada não avisava.
+
 # Novo visual (branch feat/novo-visual)
 
 2026-12-22 Prova: publicação do novo visual autorizada pelo Lucas -> PR 28 com os 5 jobs do CI verdes no commit 681d5b0, merge f7293c6 na master, deployment dpl_GRL3qcFXY5Y5RZbBd5569yj4AaTV pronto em produção.
