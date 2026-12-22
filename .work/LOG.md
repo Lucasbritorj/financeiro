@@ -4,6 +4,10 @@
 2026-12-22 Prova: navegador local (Chromium 1259, banco descartável) -> jornada "IA por copiar e colar" 2/2: seis larguras, dois temas, axe sem violações, nenhum pedido a site externo, zero erro no console, gravação pela rota assinada e gasto seguinte já classificado. Capturas em 375 e 1280 conferidas.
 2026-12-22 Prova: fases 1 e 2 (categorias) -> npm test 726/726 antes do ajuste abaixo e 22/22 no arquivo depois dele; SQL local 27/27 com 59 asserts novos; componentes 22/22; tsc 0; lint 0 erros. A sonda achou e corrigiu dois defeitos: nome genérico (COMPRA CARTAO, MAESTRO, PAGSEGURO) virava regra, e regra de nome contido em outro (AMAZON em AMAZON PRIME) pegaria os dois.
 2026-12-22 Prova: fase 3 (resumo do mês) -> vermelho e depois verde; unidade do resumo 13/13, componente de Análise 8/8, tsc 0, eslint limpo. A leitura do código achou e corrigiu três falhas: mês encerrado sem conferência não ia como parcial, mês sem renda mostrava saldo negativo e previsão sem conta cadastrada não avisava.
+2026-12-22 Revisão rodada 1: segurança aprovado; padrões aprovado com ressalvas baixas; spec reprovado, com dez achados. Todos ganharam teste que falhava antes da correção.
+2026-12-22 Prova: estado final -> npm test 745/745; componentes 269/269; tsc 0; lint 0 erros, 44 avisos; SQL local 27/27 (banco sem mudança depois disso); Chromium 1440 e 320 com banco local 4/4; npm audit --omit=dev 0; gitleaks em src, tests, supabase e docs sem achados.
+2026-12-22 Revisão: aprovado — rodada 2, revisor independente no eixo da spec, "aprovado com ressalvas", sem achado alto. Os achados médios foram corrigidos e reconferidos por ele. A última regressão que ele apontou (compra "PAG *LOJA" saía da lista) foi corrigida com teste depois do parecer e não voltou ao revisor. Segurança e padrões não foram revisados de novo após as correções.
+2026-12-22 Nota: a correção da média também muda a tela já publicada Para onde foi. Falta publicar: migração 20261222180000 só está no banco local.
 
 # Novo visual (branch feat/novo-visual)
 
