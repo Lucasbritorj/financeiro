@@ -14,7 +14,8 @@ export function dataCompativel(linha:Pick<LinhaBancaria,'data'>, pagamento:strin
  const atraso=dias(vencimento,linha.data);
  return atraso>=-15&&atraso<=120&&(atraso<=15||dias(pagamento,linha.data)<=3);
 }
-/** Sugere candidatos; a escolha é sempre explícita, inclusive se houver apenas um. */
+const distancia=(linha:Pick<LinhaBancaria,'data'>,t:CandidatoBancario)=>Math.abs(dias(t.data_vencimento??t.data_compra,linha.data));
+/** Sugere candidatos, o mais próximo da linha primeiro; a escolha é sempre explícita, inclusive se houver apenas um. */
 export function candidatosParaLinha(linha:Pick<LinhaBancaria,'valor'|'data'>, candidatos:CandidatoBancario[]) {
- return candidatos.filter(t=>t.valor_total===Math.abs(linha.valor)&&t.tipo===(linha.valor<0?'DESPESA':'RECEITA')&&dataCompativel(linha,t.data_compra,t.data_vencimento));
+ return candidatos.filter(t=>t.valor_total===Math.abs(linha.valor)&&t.tipo===(linha.valor<0?'DESPESA':'RECEITA')&&dataCompativel(linha,t.data_compra,t.data_vencimento)).sort((a,b)=>distancia(linha,a)-distancia(linha,b));
 }

@@ -70,21 +70,31 @@ begin
   array[$a$ select sum(valor),(max(data_pagamento)$a$,$b$ select (select x.valor_total_fatura from public.vw_faturas_consolidadas x where x.id=f.id),(max(data_pagamento)$b$],
   array[$a$ if v is null or data_efetiva is null or l.valor<>-v$a$,
    $b$ if abs(data_efetiva-l.data)>3 and public.fn_linha_pode_ser_pagamento(l.data,data_efetiva,f.data_vencimento) then
- insert into public.historico_conciliacao(user_id,conta_id,evento,detalhes) values(u,a.id,'DATA_CORRIGIDA_PELO_BANCO',jsonb_build_object('linha_id',l.id,'fatura_id',f.id,'pagamento_corrigido_de',data_efetiva,'para',l.data));
+ select jsonb_object_agg(p.id,p.data_pagamento) into datas from public.parcelas p where p.fatura_id=f.id and p.user_id=u and p.deleted_at is null and p.status='PAGA';
  update public.parcelas set data_pagamento=(l.data+time '12:00') at time zone 'America/Sao_Paulo' where fatura_id=f.id and user_id=u and deleted_at is null and status='PAGA';
  data_efetiva:=l.data;end if;
  if v is null or data_efetiva is null or l.valor<>-v$b$],
   array[$a$ if data_efetiva is null then raise exception 'Quite o boleto em Contas a pagar antes de conciliar.' using errcode='FW409';end if;$a$,
    $b$ if data_efetiva is null then raise exception 'Quite o boleto em Contas a pagar antes de conciliar.' using errcode='FW409';end if;
  if abs(data_efetiva-l.data)>3 and public.fn_linha_pode_ser_pagamento(l.data,data_efetiva,t.data_vencimento) then
- insert into public.historico_conciliacao(user_id,conta_id,evento,detalhes) values(u,a.id,'DATA_CORRIGIDA_PELO_BANCO',jsonb_build_object('linha_id',l.id,'transacao_id',t.id,'pagamento_corrigido_de',data_efetiva,'para',l.data));
+ select jsonb_object_agg(p.id,p.data_pagamento) into datas from public.parcelas p where p.transacao_id=t.id and p.user_id=u and p.deleted_at is null and p.status='PAGA';
  update public.parcelas set data_pagamento=(l.data+time '12:00') at time zone 'America/Sao_Paulo' where transacao_id=t.id and user_id=u and deleted_at is null and status='PAGA';
- data_efetiva:=l.data;end if;$b$]
+ data_efetiva:=l.data;end if;$b$],
+  array['v bigint;data_efetiva date;','v bigint;data_efetiva date;datas jsonb;'],
+  array[$a$p_acao,jsonb_build_object('linha_id',l.id,'movimento_id',mid)$a$,$b$p_acao,jsonb_build_object('linha_id',l.id,'movimento_id',mid)||case when datas is null then '{}' else jsonb_build_object('datas_anteriores',datas) end$b$]
  ] loop
   if (length(ddl)-length(replace(ddl,par[1],'')))<>length(par[1]) then raise exception 'Contrato da conciliação mudou; conferir antes de instalar.';end if;
   ddl:=replace(ddl,par[1],par[2]);
  end loop;
  execute ddl;
+
+ -- Desfazer: a data que o banco corrigiu volta a ser a registrada; senão a linha certa deixaria de reconhecer o boleto.
+ ddl:=pg_get_functiondef('public.desfazer_conciliacao_conta(uuid)'::regprocedure);
+ par:=array[' delete from public.movimentos_conta where id=l.movimento_id and transferencia_id is null;'];
+ if (length(ddl)-length(replace(ddl,par[1],'')))<>length(par[1]) then raise exception 'Contrato do desfazer mudou; conferir antes de instalar.';end if;
+ execute replace(ddl,par[1],par[1]||$b$
+ update public.parcelas p set data_pagamento=d.value::timestamptz from public.historico_conciliacao h cross join lateral jsonb_each_text(h.detalhes->'datas_anteriores') d
+ where h.user_id=u and h.conta_id=a.id and h.detalhes->>'movimento_id'=l.movimento_id::text and h.detalhes?'datas_anteriores' and p.id=d.key::uuid and p.user_id=u and p.status='PAGA' and p.deleted_at is null;$b$);
 
  -- Fechamento: saldo igual não prova que o consumo está certo.
  ddl:=pg_get_functiondef('public.fechar_conciliacao_conta(uuid,date,bigint)'::regprocedure);

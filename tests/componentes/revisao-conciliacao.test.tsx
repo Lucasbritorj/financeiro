@@ -25,3 +25,11 @@ test("CA5: lançamento de mês anterior aparece com a data e o excedente é avis
   expect(within(lista).getByText(/15\/09\/2026 · Solto de setembro/)).toBeVisible();
   expect(within(lista).getByText(/E mais 3/)).toBeVisible();
 });
+
+test("CA1b: boletos mensais de mesmo valor se distinguem pelo vencimento, o mais próximo primeiro", () => {
+  const boleto = { descricao: "Escola", valor_total: 85000, tipo: "DESPESA", natureza: "CONSUMO", data_compra: "2026-12-21" };
+  render(<RevisaoConciliacao detalhe={detalhe({ candidatos: [{ ...boleto, id: "set", data_vencimento: "2026-09-10" }, { ...boleto, id: "out", data_vencimento: "2026-10-10" }] })} atualizar={vi.fn()} />);
+  expect(screen.getAllByRole("option", { name: /^Vincular/ }).map((o) => o.textContent)).toEqual([
+    "Vincular: Escola · vence em 10/10/2026", "Vincular: Escola · vence em 10/09/2026",
+  ]);
+});

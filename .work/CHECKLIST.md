@@ -1,16 +1,16 @@
 # Obra atual — Para onde foi: gasto sem repetição e cortes em reais
 Spec: docs/specs/para-onde-foi.md.
-- [ ] CA1: linha compatível não vira segundo gasto.
-- [ ] CA2: desfazer e registrar de novo recusa; vincular funciona.
-- [ ] CA3: fechamento recusa lançamento sem conta, mesmo com saldo igual.
-- [ ] CA4: dinheiro vivo não trava.
-- [ ] CA5: conferência lista lançamentos sem conta e esconde "Registrar nova" com candidato.
-- [ ] CA6: isolamento por titular.
-- [ ] CA7: três meses por categoria e lugar, soma igual ao Dashboard.
-- [ ] CA8: até três cortes em reais, sem repetir despesa.
-- [ ] CA9: selo conferido ou parcial, e prévia.
-- [ ] CA10: total sem categoria com atalho.
-- [ ] Fase 5: suítes, segurança, revisão independente e commits locais.
+- [x] CA1: linha compatível não vira segundo gasto.
+- [x] CA2: desfazer e registrar de novo recusa; vincular funciona.
+- [x] CA3: fechamento recusa lançamento sem conta, mesmo com saldo igual.
+- [x] CA4: dinheiro vivo não trava.
+- [x] CA5: conferência lista lançamentos sem conta e esconde "Registrar nova" com candidato.
+- [x] CA6: isolamento por titular.
+- [x] CA7: três meses por categoria e lugar, soma igual ao Dashboard.
+- [x] CA8: até três cortes em reais, sem repetir despesa.
+- [x] CA9: selo conferido ou parcial, e prévia.
+- [x] CA10: total sem categoria com atalho.
+- [x] Fase 5: suítes, segurança, revisão independente e commits locais.
 
 # Histórico publicado — Correções da auditoria de segurança
 Spec: docs/specs/correcoes-auditoria-seguranca.md.

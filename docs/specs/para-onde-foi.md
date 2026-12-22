@@ -10,7 +10,7 @@ O app precisa mostrar o destino do dinheiro nos últimos 3 meses e apontar até 
 ## Critérios de aceite
 ### Gasto sem repetição
 - **CA1:** Dado um gasto à vista já lançado sem conta, quando a linha do extrato de mesmo valor, sinal e data até 3 dias for marcada NOVA, então a RPC recusa com FW409 e pede o vínculo; o total de gastos não muda. O mesmo vale para boleto, aberto ou pago, e fatura de cartão de mesmo valor (pagamento até 3 dias; ou de 15 dias antes do vencimento até o dia marcado como pago, com atraso de até 120 dias) e transferência entre contas próprias. Se for mesmo outro gasto, a dica manda lançar em Transações e vincular.
-- **CA1b:** Dado um boleto ou fatura marcado como pago em outro dia, quando a linha do banco estiver nesse prazo e for vinculada, então a data do pagamento passa a ser a do banco, com a data anterior no histórico.
+- **CA1b:** Dado um boleto ou fatura marcado como pago em outro dia, quando a linha do banco estiver nesse prazo e for vinculada, então a data do pagamento passa a ser a do banco, com a data anterior no histórico; desfazer o vínculo devolve a data anterior. A opção de vínculo mostra o vencimento, o mais próximo da linha primeiro.
 - **CA2:** Dada uma linha registrada como NOVA e depois desfeita, quando for marcada NOVA de novo, então a RPC recusa (o lançamento anterior foi preservado) e vincular funciona.
 - **CA3:** Dado um lançamento por Pix, débito, transferência ou boleto pago, ou uma fatura quitada, sem movimento bancário e com data entre o saldo inicial da conta e a data de fechamento, quando a conta for fechada, então a RPC recusa com FW409, mesmo com saldo igual.
 - **CA4:** Dinheiro vivo não bloqueia CA1 nem CA3, porque não aparece no extrato.

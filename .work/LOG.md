@@ -1,4 +1,14 @@
-# Entrega atual — Previsão, reservas assistidas e regras pessoais
+# Entrega atual — Gasto sem repetição e tela Para onde foi
+
+2026-12-21 Escopo: OBRA autorizada por Lucas ("Pode executar"); spec docs/specs/para-onde-foi.md; branch feat/para-onde-foi, base 94182f0. Só commits locais: nada enviado, instalado no banco real ou publicado.
+2026-12-21 Prova: bash tests/sql/run_local.sh -> SQL SUITE VERDE, incluindo 43 asserts desta obra; node --test tests/sql/contas-concorrencia.test.mjs -> 11 aprovados.
+2026-12-21 Prova: npm test -> 656 aprovados, 0 falhas; npx vitest run -> 206 aprovados em 29 arquivos; tsc e npm run build -> saída 0; eslint -> 0 erros, 43 avisos.
+2026-12-21 Prova: Playwright em banco local descartável -> 50 aprovados (celular 320 e computador 1440), incluindo pagar boleto pelo botão em outro dia e vincular ao extrato.
+2026-12-21 Prova: consulta da conferência com 300 linhas pendentes, 20 mil lançamentos e 189 faturas -> de 12 s para 0,7 s (JIT desligado só na função da trava).
+2026-12-21 Revisão: aprovado — terceira rodada, eixos Spec e Padrões, commit 333a3d3, ambos "aprovado com ressalvas", sem achado alto. As duas ressalvas médias (desfazer não devolvia a data; boletos mensais iguais nas opções) e o histórico da fatura foram corrigidos depois, com teste que falha sem a correção; essa última correção não passou por nova revisão independente.
+2026-12-21 Pendência: publicar segue reprovado enquanto npm audit --omit=dev acusar 1 crítica, 3 altas e 1 moderada, todas anteriores a esta branch (package.json não mudou). Aplicar a migração em transação única.
+
+# Histórico — Previsão, reservas assistidas e regras pessoais
 
 2026-10-20 commit 2b8994b feat: adicione previsão de caixa e regras pessoais revisadas. Código enviado à branch existente e PR17, sem merge em master. Varredura do envio gitleaks stdin ->zero vazamentos; nova auditoria de dependências de produção ->zero vulnerabilidades. Arquivos privados, credenciais, backup e capturas ficaram fora do envio.
 2026-10-20 Prova: CI39463877740 da fonte2b8994b ->todos os cinco jobs aprovados:637unitários,187componentes,23/23arquivosSQL,52jornadas autenticadas e16testes de interface pública, além de instalação limpa,tipagem,lint,build e Lighthouse (.work/previsao-ci-final.log). Revisão independente do código foi aprovada na etapa local.

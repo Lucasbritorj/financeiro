@@ -12,4 +12,6 @@ test('boleto marcado como pago em outro dia continua nas opções perto do venci
  assert.equal(candidatosParaLinha({data:'2026-11-30',valor:-1000},[boleto]).length,1,'pago com atraso');
  assert.equal(candidatosParaLinha({data:'2026-10-01',valor:-1000},[boleto]).length,0,'bem antes de vencer');
  assert.equal(candidatosParaLinha({data:'2026-11-30',valor:-1000},[{...boleto,data_compra:'2026-10-21'}]).length,0,'depois de já pago');
+ const mensais=[{...boleto,id:'set',data_vencimento:'2026-09-10'},{...boleto,id:'out',data_vencimento:'2026-10-10'}];
+ assert.deepEqual(candidatosParaLinha({data:'2026-10-11',valor:-1000},mensais).map(t=>t.id),['out','set'],'vencimento mais próximo primeiro');
 });

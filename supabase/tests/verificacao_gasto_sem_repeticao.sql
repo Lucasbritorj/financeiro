@@ -153,7 +153,7 @@ begin
  if falhas<>'' then raise exception 'CA1:%',falhas;end if;
 
  if exists(select 1 from public.parcelas where user_id=u and (data_pagamento at time zone 'America/Sao_Paulo')::date not in('2026-10-20','2026-10-28')) then raise exception 'data do banco não corrigiu o pagamento';end if;
- if (select count(*) from public.historico_conciliacao where user_id=u and detalhes?'pagamento_corrigido_de')<>2 then raise exception 'correção sem registro no histórico';end if;
+ if (select count(*) from public.historico_conciliacao where user_id=u and detalhes?'datas_anteriores')<>2 then raise exception 'correção sem registro no histórico';end if;
  perform public.fechar_conciliacao_conta(a,'2026-10-31',415000);
  select sum(valor_total) into total from public.vw_movimentos_competencia where user_id=u and natureza='CONSUMO';
  if total<>585000 then raise exception 'consumo dobrado: %',total;end if;
@@ -170,7 +170,29 @@ begin
  select id into l from public.linhas_extrato_conta where user_id=u and id_externo='H4';
  begin perform public.conciliar_linha_conta(l,'VINCULAR',t);raise exception 'vínculo distante aceito';exception when sqlstate 'FW400' then null;end;
  perform public.conciliar_linha_conta(l,'NOVA');
- raise notice 'OK: 14/14 asserts quitação pela tela, data do banco e fechamento';
+
+ -- Vínculo errado e desfeito: a data registrada volta, e a linha certa continua sem poder dobrar.
+ t:=(public.criar_boleto('Dentista',6600,'2026-11-05','2026-11-01',null)->>'transacao_id')::uuid;perform public.pagar_boleto(t,'2026-12-10 13:45:10.123456+00');
+ perform public.importar_extrato_conta(a,'OFX','[{"data":"2026-11-06","valor":-6600,"descricao":"OUTRO","id_externo":"H5"},{"data":"2026-12-09","valor":-6600,"descricao":"PAGTO DENTISTA","id_externo":"H6"}]');
+ select id into l from public.linhas_extrato_conta where user_id=u and id_externo='H5';
+ perform public.conciliar_linha_conta(l,'VINCULAR',t);perform public.desfazer_conciliacao_conta(l);
+ if (select data_pagamento from public.parcelas where transacao_id=t)<>'2026-12-10 13:45:10.123456+00' then raise exception 'desfazer não devolveu a data do boleto';end if;
+ select id into l from public.linhas_extrato_conta where user_id=u and id_externo='H6';
+ begin perform public.conciliar_linha_conta(l,'NOVA');raise exception 'dobrou depois de desfazer';exception when sqlstate 'FW409' then null;end;
+ perform public.conciliar_linha_conta(l,'VINCULAR',t);
+
+ -- Fatura com parcelas quitadas em dias diferentes: cada uma recupera a sua data.
+ perform public.processar_transacao_completa('Compra um',3000,'DESPESA','CREDITO',c,'2026-11-02',1);perform public.processar_transacao_completa('Compra dois',2000,'DESPESA','CREDITO',c,'2026-11-03',1);
+ select id into f from public.faturas where user_id=u and status<>'PAGA';perform public.processar_pagamento_fatura(f,'2026-12-15 15:00+00');
+ update public.parcelas p set data_pagamento='2026-12-01 15:00+00' from public.transacoes_origem o where o.id=p.transacao_id and p.fatura_id=f and o.descricao='Compra um';
+ perform public.importar_extrato_conta(a,'OFX','[{"data":"2026-11-28","valor":-5000,"descricao":"DEB CARTAO","id_externo":"H7"}]');
+ select id into l from public.linhas_extrato_conta where user_id=u and id_externo='H7';
+ perform public.conciliar_linha_conta(l,'FATURA',null,null,null,f);perform public.desfazer_conciliacao_conta(l);
+ if (select array_agg(data_pagamento order by data_pagamento) from public.parcelas where fatura_id=f)<>array['2026-12-01 15:00+00','2026-12-15 15:00+00']::timestamptz[] then raise exception 'desfazer não devolveu as datas da fatura';end if;
+
+ -- Mesmos casos de dataCompativel em tests/unit/conciliacao-bancaria.test.ts.
+ if (select array_agg(public.fn_linha_pode_ser_pagamento(x.l,x.p,'2026-10-20') order by x.n) from (values(1,'2026-10-20'::date,'2026-12-21'::date),(2,'2026-11-30','2026-12-21'),(3,'2026-10-01','2026-12-21'),(4,'2026-11-30','2026-10-21')) x(n,l,p))<>array[true,true,false,false] then raise exception 'regra diferente da tela';end if;
+ raise notice 'OK: 18/18 asserts quitação pela tela, data do banco e fechamento';
 end $$;
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000f2"}',true);
