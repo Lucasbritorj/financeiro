@@ -7,7 +7,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { mensagemDeErro } from "@/lib/erros";
+import { explicarLeitura, mensagemDeErro } from "@/lib/erros";
 import {
   validarTamanhoArquivoImportacao,
   validarTetoLinhasImportacao,
@@ -124,11 +124,10 @@ export function useImportacao() {
     setPendente(true);
     let resultado;
     try {
-      resultado = await lerArquivoImportacao(arquivo, origem, preset,{ocr,progresso:setProgresso});
+      resultado = await explicarLeitura(arquivo.name, lerArquivoImportacao(arquivo, origem, preset,{ocr,progresso:setProgresso}));
     } catch (err) {
       setPendente(false);
-      const detalhe = err instanceof Error ? err.message : String(err);
-      return setErro(`Falha ao ler "${arquivo.name}": ${detalhe}`);
+      return setErro(mensagemDeErro(err));
     }
     setPendente(false);
 

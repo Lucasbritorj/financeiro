@@ -2,7 +2,7 @@
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { mensagemDeErro } from '@/lib/erros';
+import { erroPrevisto, explicarLeitura, mensagemDeErro } from '@/lib/erros';
 import { lerTodasPaginas } from '@/lib/leitura-paginada';
 import { validarTamanhoArquivoImportacao } from '@/lib/csv';
 import { lerArquivoFatura, sha256DoArquivo } from '@/lib/leitura-arquivo';
@@ -46,8 +46,8 @@ export function useImportacaoFatura() {
   enviando.current=true;setPendente(true);setProgresso('Lendo arquivo…');cancelamento.current=new AbortController();
   try {
    const origem=origemPorExtensao(ext);
-   const [resultado,contexto,sha]=await Promise.all([lerArquivoFatura(arquivo,origem,competencia,{ocr,progresso:setProgresso,sinal:cancelamento.current.signal}),carregarContexto(cartaoId),sha256DoArquivo(arquivo)]);
-   if(resultado.linhas.length>1000)throw new Error('Divida a fatura em lotes de até 1000 linhas.');
+   const [resultado,contexto,sha]=await Promise.all([explicarLeitura(arquivo.name,lerArquivoFatura(arquivo,origem,competencia,{ocr,progresso:setProgresso,sinal:cancelamento.current.signal})),carregarContexto(cartaoId),sha256DoArquivo(arquivo)]);
+   if(resultado.linhas.length>1000)throw erroPrevisto('Divida a fatura em lotes de até 1000 linhas.');
    const linhas=resultado.linhas.map(l=>{
     const anteriores=contexto.cobrancas.filter(c=>normalizar(c.descricao)===normalizar(l.descricao));
     const meses=new Set(anteriores.filter(c=>c.competencia!==competencia+'-01').map(c=>c.competencia));
