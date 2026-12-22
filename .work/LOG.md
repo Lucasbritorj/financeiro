@@ -3,6 +3,7 @@
 2026-12-22 Prova: npm test -> 692 aprovados; componentes -> 237 aprovados; tsc -> 0; lint -> 0 erros, 42 avisos; Chromium 1440 e 320 com build e banco local -> 67 aprovados, 1 pulado (só roda no computador). Depois dos dois últimos ajustes (motivo da falha de leitura e cancelar OCR), build novo e 27 jornadas de envio, fatura, contas e novo visual -> aprovadas, 1 pulada. Telas conferidas em captura.
 2026-12-22 Segurança: npm audit --omit=dev -> 0; gitleaks no diff -> sem achados; banco, API e proxy não mudaram.
 2026-12-22 Revisão: aprovado — dois revisores independentes, "aprovado com ressalvas"; os achados médios foram corrigidos e o eixo da spec, reconferido, virou "aprovado", condicionado à suíte verde. O revisor do eixo de padrões não reconferiu a correção dele. Os dois últimos ajustes saíram dessa reconferência e têm teste próprio, sem nova revisão.
+2026-12-22 Prova: npm audit (produção e desenvolvimento) -> 0 vulnerabilidades; fecha o CA2 da auditoria de segurança de outubro. Os outros 22 itens abertos são de outubro: 2 dependem de serviços externos e 20 não foram recertificados.
 2026-12-22 Fica aberto (baixo): "Conferir" abre Contas no mês certo, mas na primeira conta da lista; paginação parecida em inicio-consulta.ts e planejamento-consulta.ts.
 
 # Atualização das bibliotecas com falha de segurança (branch fix/dependencias-seguranca)

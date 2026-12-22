@@ -29,7 +29,7 @@ Spec: docs/specs/para-onde-foi.md.
 # Histórico publicado — Correções da auditoria de segurança
 Spec: docs/specs/correcoes-auditoria-seguranca.md.
 - [x] CA1: checkout atual e trabalho antigo preservados; CSP/XLSX mantidos.
-- [ ] CA2: dependências sem avisos correspondentes e verificações preservadas.
+- [x] CA2: dependências sem avisos correspondentes e verificações preservadas.
 - [x] CA3: sessão HttpOnly/Secure/SameSite e cliente compatível sem tokens.
 - [x] CA4: logout/alteração de senha com falhas explícitas e política documentada.
 - [x] CA5: limite persistente atômico antes das operações custosas.
