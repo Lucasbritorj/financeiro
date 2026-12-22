@@ -1,3 +1,4 @@
+import {Suspense} from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { hojeSaoPaulo } from '@/lib/data';
@@ -6,6 +7,7 @@ import AlertasFinanceiros from '@/components/alertas-financeiros';
 import MesesPlanejamento from '@/components/meses-planejamento';
 import {consultarPrevisao} from '@/lib/previsao-consulta';
 import PrevisaoSaldo from '@/components/previsao-saldo';
+import LetreiroBcb from '@/components/dashboard/letreiro-bcb';
 
 export default async function PlanejamentoPage({searchParams}:{searchParams:Promise<{mes?:string}>}) {
  const {mes:entrada}=await searchParams;const hoje=hojeSaoPaulo();
@@ -25,5 +27,7 @@ export default async function PlanejamentoPage({searchParams}:{searchParams:Prom
   <div className="border-l-2 pl-4 text-sm" style={{borderColor:'var(--ouro)'}}><p>Comprometido = registrado + parcelas previstas + assinaturas previstas. Valores previstos podem mudar e ficam fora dos gastos efetivos.</p>
    <p className="mt-2" style={{color:'var(--grafite)'}}>Registrado inclui cobranças abertas ou já pagas no mês da fatura. Assinaturas seguem a agenda e o fechamento atual do cartão; cobranças vinculadas já registradas substituem a previsão. Compras novas e compromissos não cadastrados não estão incluídos.</p></div>
   {consulta?<><MesesPlanejamento meses={consulta.meses}/><AlertasFinanceiros alertas={consulta.alertas}/></>:<section className="vidro-soberano grid gap-3 p-5"><h2 className="serifa text-lg">Planejamento indisponível</h2><p role="alert">Não foi possível carregar todos os compromissos. Confira a conexão e a instalação desta versão; nenhum total parcial está sendo exibido.</p><Link className="underline" href={`/planejamento?mes=${mes}`}>Tentar novamente</Link></section>}
+  {/* Cotações do Banco Central no fim: em Suspense, BCB lento não trava a página. */}
+  <Suspense fallback={<div className="letreiro letreiro-vazio">Carregando indicadores do Banco Central…</div>}><LetreiroBcb/></Suspense>
  </div>;
 }

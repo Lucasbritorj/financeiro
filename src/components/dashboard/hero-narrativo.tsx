@@ -31,7 +31,7 @@ export default function HeroNarrativo({
       style={{ borderColor: "var(--borda)" }}
     >
       <span className="eyebrow mb-4 block">seu mês até agora</span>
-      <h1
+      <h2
         className="serifa max-w-[24ch] text-3xl font-normal leading-[1.15] tracking-tight sm:text-4xl md:text-[2.9rem]"
         style={{ color: "var(--giz)" }}
       >
@@ -48,7 +48,7 @@ export default function HeroNarrativo({
             <span key={i}>{s.texto}</span>
           )
         )}
-      </h1>
+      </h2>
       <motion.div 
         className="mt-8 flex flex-wrap gap-x-10 gap-y-5"
         initial="hidden"

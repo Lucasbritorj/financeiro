@@ -1,12 +1,14 @@
 "use client";
+import {useEffect} from 'react';
 import Link from 'next/link';
 import { useImportacaoFatura } from './use-importacao-fatura';
 import { RevisaoFatura } from './revisao-fatura';
 import type { CategoriaOpcao } from './importador-csv/tabela-revisao';
 import PrevisoesParcelamento from './previsoes-parcelamento';
 
-export default function ImportadorFatura({cartoes,categorias}:{cartoes:{id:string;nome:string}[];categorias:CategoriaOpcao[]}) {
+export default function ImportadorFatura({cartoes,categorias,aoOcupar}:{cartoes:{id:string;nome:string}[];categorias:CategoriaOpcao[];aoOcupar?:(ocupado:boolean)=>void}) {
  const f=useImportacaoFatura();
+ useEffect(()=>{aoOcupar?.(f.pendente);},[f.pendente,aoOcupar]);
  if(f.revisao)return <RevisaoFatura fluxo={f} categorias={categorias} cartaoNome={cartoes.find(c=>c.id===f.revisao?.cartaoId)?.nome??'Cartão'}/>;
  return <div className="grid min-w-0 gap-5"><section className="vidro-soberano grid gap-4 p-5" aria-label="Importar fatura de cartão">
   <div><h2 className="serifa text-xl">Sua fatura, antes de entrar nas contas</h2>

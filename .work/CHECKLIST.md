@@ -1,4 +1,18 @@
-# Obra atual — Para onde foi: gasto sem repetição e cortes em reais
+# Obra atual — Novo visual
+Spec: docs/specs/novo-visual.md.
+- [x] CA1: menu em 5 áreas no computador.
+- [x] CA2: abas e 13 endereços mantidos.
+- [x] CA3: barra inferior no celular.
+- [x] CA4: três respostas no início.
+- [x] CA5: valores iguais aos das outras telas.
+- [x] CA6: contas do mês e cotações fora do topo.
+- [x] CA7: novo lançamento sob botão.
+- [x] CA8: extrato segue para a conferência.
+- [x] CA9: fatura no fluxo atual.
+- [x] CA10: outra planilha com aviso.
+- [x] Suítes, segurança, revisão independente e commits locais.
+
+# Histórico publicado — Para onde foi: gasto sem repetição e cortes em reais
 Spec: docs/specs/para-onde-foi.md.
 - [x] CA1: linha compatível não vira segundo gasto.
 - [x] CA2: desfazer e registrar de novo recusa; vincular funciona.
@@ -15,7 +29,7 @@ Spec: docs/specs/para-onde-foi.md.
 # Histórico publicado — Correções da auditoria de segurança
 Spec: docs/specs/correcoes-auditoria-seguranca.md.
 - [x] CA1: checkout atual e trabalho antigo preservados; CSP/XLSX mantidos.
-- [ ] CA2: dependências sem avisos correspondentes e verificações preservadas.
+- [x] CA2: dependências sem avisos correspondentes e verificações preservadas.
 - [x] CA3: sessão HttpOnly/Secure/SameSite e cliente compatível sem tokens.
 - [x] CA4: logout/alteração de senha com falhas explícitas e política documentada.
 - [x] CA5: limite persistente atômico antes das operações custosas.

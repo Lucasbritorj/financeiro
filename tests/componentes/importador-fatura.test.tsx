@@ -44,7 +44,7 @@ test('CA1: revisão filtra pendências e só confirma em conjunto após declara�
 
 test('CA1: importação exige escolha explícita antes de mostrar upload',()=>{
  render(<ImportadorCsv categorias={[]}/>);
- expect(screen.getByLabelText('O que você quer importar?')).toHaveValue('');
+ for(const nome of ['Extrato do banco','Fatura do cartão','Outra planilha'])expect(screen.getByRole('radio',{name:nome})).not.toBeChecked();
  expect(screen.queryByLabelText(/arquivo.*extrato/i)).not.toBeInTheDocument();
 });
 

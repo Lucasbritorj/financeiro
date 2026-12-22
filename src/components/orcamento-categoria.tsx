@@ -2,8 +2,8 @@
 
 // Editor inline do envelope mensal da categoria (orçamento). A coluna e a
 // RPC editar_categoria existem desde 0008 — isto é só a ponta de UI que
-// faltava. A barra de progresso gasto/orçamento já vive no donut do
-// dashboard e nos alertas da análise.
+// faltava. O gasto contra o orçamento aparece nos gastos por
+// categoria do Início e nos alertas da análise.
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";

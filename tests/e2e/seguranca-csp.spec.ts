@@ -60,11 +60,8 @@ test('CSP bloqueia injeção e eval e preserva tema, login e navegação autenti
   await page.goto('/login');
   await page.getByLabel('E-mail',{exact:true}).fill(email);await page.getByLabel('Senha',{exact:true}).fill(password);
   await page.getByRole('button',{name:'Entrar',exact:true}).click();await expect(page).toHaveURL(/\/dashboard/);
-  const menu=page.getByText('Menu',{exact:true});
-  if(await menu.isVisible())await menu.click();
-  await page.getByRole('link',{name:'Importar',exact:true}).first().click();await expect(page).toHaveURL(/\/importar/);
-  if(await page.locator('details[open]').locator('summary').filter({hasText:'Menu'}).isVisible())await menu.click();
-  await expect(page.getByRole('heading',{name:/importar/i}).first()).toBeVisible();
+  await page.getByRole('link',{name:'Enviar arquivo',exact:true}).click();await expect(page).toHaveURL(/\/importar/);
+  await expect(page.getByRole('heading',{level:1,name:'Enviar arquivo'})).toBeVisible();
   // Workers do OCR devem ser arquivos públicos, nunca HTML de login.
   const worker=await request.get('/ocr/worker.min.js');expect(worker.status()).toBe(200);expect(worker.headers()['content-type']).toMatch(/javascript/);
   expect(worker.headers()['content-security-policy']).toContain("'wasm-unsafe-eval'");
@@ -74,7 +71,7 @@ test('CSP bloqueia injeção e eval e preserva tema, login e navegação autenti
    ctx.fillText('01/10/2026 MERCADO TESTE 123,45 D',50,110);
    return c.toDataURL('image/jpeg',0.95).split(',')[1];
   });
-  await page.getByLabel('O que você quer importar?').selectOption('extrato');
+  await page.getByRole('radio',{name:'Outra planilha',exact:true}).check();
   await page.getByLabel('Ler PDF digitalizado com OCR').check();
   await page.getByLabel('Arquivo do extrato (CSV, OFX, OFC, XLSX ou PDF)').setInputFiles({name:'extrato-digitalizado-ficticio.pdf',mimeType:'application/pdf',buffer:pdfComImagem(Buffer.from(imagem,'base64'))});
   await expect(page.getByRole('button',{name:/Importar \d+ transação/})).toBeVisible({timeout:110_000});

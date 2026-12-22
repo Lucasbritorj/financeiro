@@ -140,6 +140,15 @@ test("sugerirRotas: prefixo filtra, vazio lista tudo", () => {
   );
 });
 
+test("comando: 'enviar arquivo' leva a /importar (botão do cabeçalho)", () => {
+  assert.deepEqual(parseComando("enviar arquivo", CTX), {
+    tipo: "navegacao",
+    rota: "/importar",
+    rotulo: "Importar",
+  });
+  assert.deepEqual(sugerirRotas("env").map((r) => r.rota), ["/importar"]);
+});
+
 // --- Caracterização: ramos que a suíte não alcançava antes do refactor de
 // parseComando. Escritos contra o comportamento vigente, não contra o desejado:
 // servem de rede para a extração dos extratores.

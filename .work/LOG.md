@@ -1,5 +1,17 @@
+# Novo visual (branch feat/novo-visual)
+
+2026-12-22 Prova: npm test -> 692 aprovados; componentes -> 237 aprovados; tsc -> 0; lint -> 0 erros, 42 avisos; Chromium 1440 e 320 com build e banco local -> 67 aprovados, 1 pulado (só roda no computador). Depois dos dois últimos ajustes (motivo da falha de leitura e cancelar OCR), build novo e 27 jornadas de envio, fatura, contas e novo visual -> aprovadas, 1 pulada. Telas conferidas em captura.
+2026-12-22 Segurança: npm audit --omit=dev -> 0; gitleaks no diff -> sem achados; banco, API e proxy não mudaram.
+2026-12-22 Revisão: aprovado — dois revisores independentes, "aprovado com ressalvas"; os achados médios foram corrigidos e o eixo da spec, reconferido, virou "aprovado", condicionado à suíte verde. O revisor do eixo de padrões não reconferiu a correção dele. Os dois últimos ajustes saíram dessa reconferência e têm teste próprio, sem nova revisão.
+2026-12-22 Prova: npm audit (produção e desenvolvimento) -> 0 vulnerabilidades; fecha o CA2 da auditoria de segurança de outubro. Os outros 22 itens abertos são de outubro: 2 dependem de serviços externos e 20 não foram recertificados.
+2026-12-22 Fica aberto (baixo): "Conferir" abre Contas no mês certo, mas na primeira conta da lista; paginação parecida em inicio-consulta.ts e planejamento-consulta.ts.
+
 # Atualização das bibliotecas com falha de segurança (branch fix/dependencias-seguranca)
 
+2026-12-22 Correção: painel abria no mês da última parcela futura; agora abre no mês atual e a seta ainda alcança as parcelas. Prova: teste vermelho e depois verde; unidade 657, componentes 206, lint 0 erros, build ok; Chromium com cobrança até abril de 2027 abre em dezembro de 2026. Ainda não publicado.
+2026-12-22 Entrega: PR 27 com CI verde, merge deb91fd na master; Vercel dpl_8qSbRfYCGy8rz5VSHPjMag6QdTmj no ar. O alias financeiro-brito-s não segue publicação pelo GitHub e foi apontado à mão; financeiro-seven-gamma segue sozinho.
+2026-12-22 Prova: backup restaurado (60 tabelas) -> migração 20261221210000 em transação única -> dados anteriores idênticos e permissões conferidas; smoke de produção 3/3; Chromium 1280 e 375 px sem erro de console. Falta a conferência com login do Lucas.
+2026-12-22 Revisão de segurança do PR 27: nenhum achado alto ou médio.
 2026-12-22 Autorização: Lucas autorizou enviar ao GitHub, instalar a migração 20261221210000 no banco real com backup antes e publicar.
 2026-12-22 Prova: npm audit -> 0 vulnerabilidades (antes, em produção: 1 crítica, 3 altas, 1 moderada); npm run gate -> verde (656 unidade, 206 componentes, tipos, lint, build); npm ci -> 0; Lighthouse CI -> aprovado; em bfa944b, antes de subir só o sharp: navegador 50 jornadas com login (inclui XLSX), 16 da tela de entrada e 2 de CSP aprovadas; smoke local -> verde.
 2026-12-22 Revisão: aprovado — revisão independente de bfa944b, "aprovado com ressalvas", sem achado alto nem médio. O sharp foi corrigido depois dela (0.35.6), com gate e Lighthouse repetidos. Fica aberto: a troca forçada do unzipper contraria a faixa do exceljs; reconferir ao atualizar o exceljs.

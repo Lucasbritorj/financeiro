@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import NovaTransacaoForm from "@/components/nova-transacao-form";
+import NovoLancamento from "@/components/novo-lancamento";
 import ListaTransacoes, { type TransacaoLista } from "@/components/lista-transacoes";
 import Recorrencias from "@/components/recorrencias";
 import ReceitasRecorrentes from '@/components/receitas-recorrentes';
@@ -78,13 +78,11 @@ export default async function TransacoesPage({
   return (
     <div className="grid gap-6">
       <h1 className="serifa text-2xl font-medium">Transações</h1>
-      <a className="botao-fantasma justify-self-start text-sm" href={`/transacoes/exportar${queryDosFiltros(filtros)}`}>
-        Exportar CSV com os filtros atuais
-      </a>
-      <NovaTransacaoForm cartoes={cartoesRes.data} categorias={categoriasRes.data} />
-      <ReceitasRecorrentes categorias={categoriasRes.data}/>
-
-      <Recorrencias categorias={categoriasRes.data} />
+      <NovoLancamento cartoes={cartoesRes.data} categorias={categoriasRes.data}>
+        <a className="botao-fantasma text-sm" href={`/transacoes/exportar${queryDosFiltros(filtros)}`}>
+          Exportar CSV com os filtros atuais
+        </a>
+      </NovoLancamento>
 
       {/* Barra de filtros: form GET puro — o servidor re-renderiza com a
           querystring; zero estado no cliente. */}
@@ -92,7 +90,7 @@ export default async function TransacoesPage({
         method="get"
         className="vidro-soberano flex flex-wrap items-end gap-x-4 gap-y-3 p-4 text-sm"
       >
-        <label>
+        <label className="grid gap-1">
           Categoria
           <select name="categoria" defaultValue={filtros.categoria ?? ""} className="campo-soberano !w-auto">
             <option value="">Todas</option>
@@ -104,7 +102,7 @@ export default async function TransacoesPage({
             ))}
           </select>
         </label>
-        <label>
+        <label className="grid gap-1">
           Tipo
           <select name="tipo" defaultValue={filtros.tipo ?? ""} className="campo-soberano !w-auto">
             <option value="">Todos</option>
@@ -112,7 +110,7 @@ export default async function TransacoesPage({
             <option value="RECEITA">Receita</option>
           </select>
         </label>
-        <label>
+        <label className="grid gap-1">
           Forma
           <select name="forma" defaultValue={filtros.forma ?? ""} className="campo-soberano !w-auto">
             <option value="">Todas</option>
@@ -124,11 +122,11 @@ export default async function TransacoesPage({
             <option value="BOLETO">Boleto</option>
           </select>
         </label>
-        <label>
+        <label className="grid gap-1">
           De
           <input type="date" name="de" defaultValue={filtros.de ?? ""} className="campo-soberano !w-auto" />
         </label>
-        <label>
+        <label className="grid gap-1">
           Até
           <input type="date" name="ate" defaultValue={filtros.ate ?? ""} className="campo-soberano !w-auto" />
         </label>
@@ -162,6 +160,10 @@ export default async function TransacoesPage({
         temMais={temMais}
         filtros={filtros}
       />
+
+      <ReceitasRecorrentes categorias={categoriasRes.data}/>
+
+      <Recorrencias categorias={categoriasRes.data} />
     </div>
   );
 }

@@ -107,6 +107,14 @@ test("resolverJanela: lançamento futuro estica o teto além do mês corrente", 
   assert.equal(j.proximoAtivo, true);
 });
 
+test("resolverJanela: parcela futura não leva a abertura para o mês da última parcela", () => {
+  // Compra em 6x de novembro tem cobrança até abril: o painel abria em abril.
+  const j = resolverJanela({ mesQuery: undefined, mesComDados: "2027-04", mesCorrente: "2026-12" });
+  assert.equal(j.mes, "2026-12");
+  assert.equal(j.ehMesCorrente, true);
+  assert.equal(j.proximoAtivo, true); // abril segue alcançável pela seta
+});
+
 function linha(tipo: string, valor = 1000): LinhaTransacao {
   return {
     descricao: "x",

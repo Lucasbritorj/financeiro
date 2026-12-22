@@ -19,6 +19,29 @@ function temMensagem(e: unknown): e is ErroComHint {
   );
 }
 
+/** Recusa prevista pelo próprio app: leva código de negócio para o motivo aparecer na tela. */
+export function erroPrevisto(mensagem: string): Error {
+  return Object.assign(new Error(mensagem), { code: "FW400" });
+}
+
+// Erros das bibliotecas de leitura vêm em inglês; só o texto escrito pelo app (Error comum) passa direto.
+function motivoDaLeitura(e: unknown): string {
+  const nome = e instanceof Error || e instanceof DOMException ? e.name : "";
+  if (nome === "PasswordException") return "o PDF tem senha. Salve uma cópia sem senha ou use OFX/CSV.";
+  if (nome === "Error" && temMensagem(e)) return e.message;
+  return "o arquivo está danificado ou não é do formato esperado. Baixe de novo ou use OFX/CSV.";
+}
+
+/** A leitura acontece no navegador, com o arquivo da própria pessoa: ela precisa saber por que falhou e o que fazer. */
+export async function explicarLeitura<T>(nome: string, leitura: Promise<T>): Promise<T> {
+  try {
+    return await leitura;
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "AbortError") throw erroPrevisto("Leitura cancelada.");
+    throw erroPrevisto(`Falha ao ler "${nome}": ${motivoDaLeitura(e)}`);
+  }
+}
+
 export function mensagemDeErro(error: unknown): string {
   if (!temMensagem(error)) {
     // Nada lançável foi reconhecido (string solta, throw de valor primitivo,

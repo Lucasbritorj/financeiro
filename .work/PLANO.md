@@ -1,4 +1,13 @@
-# Obra atual — Para onde foi: gasto sem repetição e cortes em reais
+# Obra atual — Novo visual
+Spec: docs/specs/novo-visual.md. Branch feat/novo-visual. Aprovado por Lucas em 22/12/2026. Sem mudança no banco.
+Antes de TSX, ler o guia do Next em node_modules/next/dist/docs. Fases em sequência, porque menu e telas compartilham o layout.
+1. Menu (CA1 a CA3): src/app/(protegido)/layout.tsx, nav-links.tsx, navegacao-movel.tsx e novo src/lib/navegacao.ts com a tabela de áreas. Verificar: npm run test:componentes e jornada que abre os 13 endereços.
+2. Enviar arquivo (CA8 a CA10): importar/page.tsx, importador-csv/index.tsx e a parte de recebimento de contas-bancarias.tsx. Verificar: jornadas de contas, fatura e XLSX; total de gastos igual após receber extrato.
+3. Início (CA4 a CA6): dashboard/page.tsx, fechamento-mensal.tsx, hero-narrativo.tsx, carteira-caixa.tsx. Teste de unidade para "falta pagar" antes do código.
+4. Lançamentos (CA7): transacoes/page.tsx e nova-transacao-form.tsx.
+5. Seis larguras, dois temas, axe, suítes completas, segurança e revisão independente. Push e publicação só com novo OK.
+
+# Histórico publicado — Para onde foi: gasto sem repetição e cortes em reais
 Spec: docs/specs/para-onde-foi.md. Plano aprovado por Lucas em 21/12/2026 ("Pode executar"). Branch feat/para-onde-foi. Sem push, migração remota ou publicação nesta obra.
 1. Teste SQL vermelho do gasto dobrado (supabase/tests/verificacao_gasto_sem_repeticao.sql) e data vencida em verificacao_assistente.sql. Verificar: bash tests/sql/run_local.sh pelo Git Bash.
 2. Migração 20261221210000 (visão e travas de NOVA e fechamento) e conferência (revisao-conciliacao.tsx, conciliacao-bancaria.ts).

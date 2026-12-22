@@ -32,13 +32,15 @@ export default function ComandoMenu() {
     <>
       <button
         type="button"
-        className="botao-fantasma comando-gatilho text-sm"
+        className="botao-fantasma comando-gatilho min-h-10 text-sm"
         onClick={abrir}
         aria-label="Abrir menu de comandos"
         title="Lançar transação ou navegar por texto (Ctrl+K)"
       >
-        <span className="hidden sm:inline">Comando</span>
-        <kbd className="comando-kbd">Ctrl K</kbd>
+        {/* Abaixo de 1024 px (sem teclado físico): só um "+" compacto. */}
+        <span aria-hidden className="text-lg leading-none lg:hidden">+</span>
+        <span className="hidden lg:inline">Comando</span>
+        <kbd className="comando-kbd hidden lg:inline">Ctrl K</kbd>
       </button>
 
       <dialog
