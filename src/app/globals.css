@@ -323,6 +323,78 @@ select.campo-soberano option {
   max-width: min(22rem, calc(100vw - 2rem));
   pointer-events: none;
 }
+/* Abaixo de 1024 px a barra de áreas fica fixa embaixo: o toast sobe para não
+   ficar atrás dela, e o foco por teclado ganha folga em cima (cabeçalho com
+   abas) e embaixo (barra + recorte do iPhone). */
+html {
+  scroll-padding-top: 6.5rem;
+}
+@media (max-width: 1023.98px) {
+  html {
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+  .toast-pilha {
+    bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  }
+}
+.barra-areas {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--borda);
+  background:
+    linear-gradient(180deg, var(--brilho-topo) 0%, transparent 60%),
+    var(--tinta);
+}
+/* Fora de @layer, esta regra vence o lg:hidden do Tailwind: esconder aqui. */
+@media (min-width: 1024px) {
+  .barra-areas {
+    display: none;
+  }
+}
+.barra-areas-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  min-height: 3.25rem;
+  padding: 0.35rem 0.1rem;
+  font-size: 0.65rem;
+  line-height: 1.1;
+  text-align: center;
+  overflow-wrap: anywhere;
+  color: var(--grafite);
+}
+/* 320 px: "Lançamentos" cabe inteiro, sem quebrar a palavra. */
+@media (max-width: 359px) {
+  .barra-areas-item {
+    padding-inline: 0;
+    font-size: 0.6rem;
+  }
+}
+.barra-areas-item[data-ativo="true"] {
+  color: var(--giz);
+}
+.barra-areas-item[data-ativo="true"]::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 25%;
+  right: 25%;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ouro);
+}
+.menu-conta > summary::-webkit-details-marker {
+  display: none;
+}
 .toast {
   pointer-events: auto;
   border: 1px solid var(--borda-forte);
@@ -480,7 +552,8 @@ select.campo-soberano option {
   width: max-content;
   animation: letreiro-passa 35s linear infinite;
 }
-.letreiro:hover .letreiro-trilho {
+.letreiro:hover .letreiro-trilho,
+.letreiro:focus .letreiro-trilho {
   animation-play-state: paused;
 }
 .letreiro-grupo {

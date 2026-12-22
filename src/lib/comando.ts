@@ -59,7 +59,7 @@ const ROTAS: { rota: string; rotulo: string; aliases: string[] }[] = [
     aliases: ["contas a pagar", "contas", "faturas", "boletos"],
   },
   { rota: "/categorias", rotulo: "Categorias", aliases: ["categorias"] },
-  { rota: "/importar", rotulo: "Importar", aliases: ["importar", "importacao", "csv"] },
+  { rota: "/importar", rotulo: "Importar", aliases: ["importar", "importacao", "csv", "enviar arquivo", "enviar"] },
   { rota: "/cofrinhos", rotulo: "Cofrinhos", aliases: ["cofrinhos", "cofrinho", "metas"] },
   { rota: "/cartoes", rotulo: "Cartões", aliases: ["cartoes", "cartao"] },
 ];
