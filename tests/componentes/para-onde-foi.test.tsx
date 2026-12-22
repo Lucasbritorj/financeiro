@@ -66,3 +66,19 @@ test("erro de consulta não vira zero", async () => {
   banco.tabelas = conferidas(); banco.erro = "vw_lancamentos_sem_conta";
   await expect(Pagina()).rejects.toThrow("falha simulada");
 });
+
+test("CA8: mês sem gasto lançado fica fora da média, e a tela diz quais entraram", async () => {
+  banco.erro = null;
+  banco.tabelas = { ...conferidas(), vw_movimentos_competencia: [mov("1", meses[0], 10000), mov("3", meses[2], 70000)] };
+  render(await Pagina());
+  const cortes = screen.getByRole("region", { name: "Onde cortar" });
+  expect(within(cortes).getAllByText(/300,00/).length).toBeGreaterThan(0);
+  expect(within(cortes).getByText(/Médias calculadas só com os meses que têm gasto lançado/)).toBeVisible();
+});
+
+test("CA8: com um só mês lançado, a tela avisa que não separa parcela nem conta fixa", async () => {
+  banco.erro = null;
+  banco.tabelas = { ...conferidas(), vw_movimentos_competencia: [mov("1", meses[2], 70000)] };
+  render(await Pagina());
+  expect(within(screen.getByRole("region", { name: "Onde cortar" })).getByText(/Com um só mês não dá para separar parcela e conta fixa/)).toBeVisible();
+});

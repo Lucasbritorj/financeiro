@@ -8,7 +8,7 @@ export type Estabelecimento = {
   chave: string;
   total: number;
   porMes: number[];
-  /** Compras que variam. Valor idêntico uma vez em cada mês é parcela ou conta fixa. */
+  /** Compras que variam. Valor idêntico uma vez em cada mês com gasto lançado é parcela ou conta fixa; "PARC 03/12" também fica fora. */
   comprasVariaveis: number;
   gastoVariavel: number;
 };
@@ -47,10 +47,13 @@ export function chaveEstabelecimento(descricao: string): string {
   return limpo || base || "SEM DESCRICAO";
 }
 
+/** O banco escreve "PARC 03/12" ou "Parcela 3/12". Só "03/12" pode ser data e não basta. */
+const PARCELA = /\bPARC(?:ELA)?\.?\s*\d{1,2}\s?\/\s?\d{1,2}\b/i;
+
 const soma = (valores: number[]) => valores.reduce((s, v) => s + v, 0);
 
 export function montarDestinos(transacoes: readonly TransacaoInsight[], meses: string[]): Destinos {
-  const grupos = new Map<string | null, { nome: string; lugares: Map<string, number[][]> }>();
+  const grupos = new Map<string | null, { nome: string; lugares: Map<string, { valores: number[][]; parcelas: number[] }> }>();
   for (const t of transacoes) {
     const i = meses.indexOf(t.data_compra.slice(0, 7));
     if (i < 0 || t.tipo !== "DESPESA" || (t.natureza ?? "CONSUMO") !== "CONSUMO") continue;
@@ -58,14 +61,18 @@ export function montarDestinos(transacoes: readonly TransacaoInsight[], meses: s
     const g = grupos.get(id) ?? { nome: t.categoria?.nome ?? "Sem categoria", lugares: new Map() };
     grupos.set(id, g);
     const chave = chaveEstabelecimento(t.descricao);
-    const lugar = g.lugares.get(chave) ?? meses.map(() => []);
+    const lugar = g.lugares.get(chave) ?? { valores: meses.map(() => []), parcelas: [] };
     g.lugares.set(chave, lugar);
-    lugar[i].push(t.valor_total);
+    lugar.valores[i].push(t.valor_total);
+    if (PARCELA.test(t.descricao)) lugar.parcelas.push(t.valor_total);
   }
+  // Mês sem gasto lançado é falta de dado, não economia: não decide o que é conta fixa.
+  const comGasto = meses.map((_, i) => i).filter((i) => [...grupos.values()].some((g) => [...g.lugares.values()].some((l) => soma(l.valores[i]) > 0)));
   const montados = [...grupos].map(([id, g]): Grupo => {
-    const estabelecimentos = [...g.lugares].map(([chave, valores]): Estabelecimento => {
-      const fixo = (v: number) => valores.every((mes) => mes.filter((x) => x === v).length === 1);
-      const variaveis = valores.flat().filter((v) => !fixo(v));
+    const estabelecimentos = [...g.lugares].map(([chave, { valores, parcelas }]): Estabelecimento => {
+      // Com um só mês não dá para saber o que se repete.
+      const fixo = (v: number) => comGasto.length > 1 && comGasto.every((i) => valores[i].filter((x) => x === v).length === 1);
+      const variaveis = valores.flat().filter((v) => !fixo(v) && !parcelas.includes(v));
       const porMes = valores.map(soma);
       return { chave, porMes, total: soma(porMes), comprasVariaveis: variaveis.length, gastoVariavel: soma(variaveis) };
     }).sort((a, b) => b.total - a.total || a.chave.localeCompare(b.chave));
@@ -76,9 +83,15 @@ export function montarDestinos(transacoes: readonly TransacaoInsight[], meses: s
   return { meses, totais, total: soma(totais), semCategoria: montados.find((g) => g.id === null)?.total ?? 0, grupos: montados };
 }
 
+/** Meses da janela com algum gasto lançado. Só eles entram nas médias dos cortes. */
+export function mesesComGasto(d: Destinos): string[] {
+  return d.meses.filter((_, i) => d.totais[i] > 0);
+}
+
 /** Até três cortes, cada um de um grupo diferente: nenhuma despesa conta em dois. */
 export function sugerirCortes(d: Destinos): Corte[] {
-  const n = d.meses.length;
+  const usados = mesesComGasto(d);
+  const n = usados.length;
   if (!n) return [];
   // Sem categoria mistura assuntos; ali cada lugar é avaliado sozinho.
   const unidades = d.grupos.flatMap((g) => g.id !== null
@@ -87,7 +100,7 @@ export function sugerirCortes(d: Destinos): Corte[] {
   return unidades.flatMap((u): Corte[] => {
     const opcoes: Corte[] = [];
     const media = Math.floor(soma(u.porMes) / n);
-    const menor = Math.min(...u.porMes);
+    const menor = Math.min(...u.porMes.filter((_, i) => d.totais[i] > 0));
     if (menor > 0) opcoes.push({ grupo: u.grupo, nome: u.nome, regra: "MELHOR_MES", valor: media - menor, media, menor, mesMenor: d.meses[u.porMes.indexOf(menor)] });
     for (const e of u.lugares) {
       if (e.comprasVariaveis < COMPRAS_FREQUENTES * n) continue;

@@ -24,8 +24,10 @@ O app precisa mostrar o destino do dinheiro nos últimos 3 meses e apontar até 
 - **CA10:** Mostra o total sem categoria com atalho para classificar.
 
 ## Regra dos cortes
-1. **Voltar ao melhor mês:** categoria com gasto nos 3 meses; corte = média − menor mês.
-2. **Metade das vezes:** estabelecimento com pelo menos 4 compras por mês, em média; corte = metade da média mensal. Valor idêntico que aparece uma vez em cada mês é parcela ou conta fixa e fica fora desta regra.
+1. **Voltar ao melhor mês:** categoria com gasto em todos os meses usados; corte = média − menor mês.
+2. **Metade das vezes:** estabelecimento com pelo menos 4 compras por mês, em média; corte = metade da média mensal. Valor idêntico que aparece uma vez em cada mês é parcela ou conta fixa e fica fora desta regra. Compra que o banco marca como parcela ("PARC 03/12") também fica fora. Com um só mês usado não dá para reconhecer as outras parcelas e contas fixas: a tela e o texto da IA avisam.
+
+**Meses usados (corrigido em 22/12/2026):** a média considera só os meses da janela que têm gasto lançado. Antes dividia sempre por 3, e um mês não lançado encolhia a média. Quando falta mês, a tela diz quais entraram.
 
 Cada categoria entra uma única vez, com a regra de maior valor. Sem categoria, cada estabelecimento conta como um grupo. Corte abaixo de R$ 20 não aparece. Conta fixa e estável não gera corte pelas próprias regras.
 

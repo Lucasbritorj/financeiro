@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chaveEstabelecimento, montarDestinos, seloMes, sugerirCortes } from '../../src/lib/para-onde-foi.ts';
+import { chaveEstabelecimento, mesesComGasto, montarDestinos, seloMes, sugerirCortes } from '../../src/lib/para-onde-foi.ts';
 import { resumoDoMes, type TransacaoInsight } from '../../src/lib/insights.ts';
 
 const MESES = ['2026-09', '2026-10', '2026-11'];
@@ -99,4 +99,35 @@ test('CA9: lançamento sem conta deixa o mês parcial; dinheiro vivo não', () =
   assert.equal(parcial.conferido, false);
   assert.match(parcial.faltas[0], /2 lançamentos/);
   assert.equal(seloMes({ mes: '2026-10', completo: false, faltas: ['Conferir fatura de X.'] }, []).conferido, false);
+});
+
+test('CA8: mês sem gasto lançado não entra na média nem vira melhor mês', () => {
+  const c = cat('Restaurantes');
+  const d = montarDestinos([gasto('A', 30000, '2026-09-02', c), gasto('B', 60000, '2026-11-02', c)], MESES);
+  assert.deepEqual(mesesComGasto(d), ['2026-09', '2026-11']);
+  const [corte] = sugerirCortes(d);
+  assert.equal(corte.media, 45000);
+  assert.equal(corte.valor, 15000);
+  assert.equal(corte.regra === 'MELHOR_MES' && corte.mesMenor, '2026-09');
+});
+
+test('CA8: com um só mês lançado, a média é a desse mês, não um terço dela', () => {
+  const c = cat('Delivery');
+  const t = [1, 5, 9, 13, 17, 21].map((dia) => gasto('IFD*X', 5000 + dia, `2026-11-${String(dia).padStart(2, '0')}`, c));
+  const [corte] = sugerirCortes(montarDestinos(t, MESES));
+  assert.equal(corte.regra === 'METADE' && corte.comprasMes, 6);
+  assert.equal(corte.media, 30066);
+  assert.equal(corte.valor, 15033);
+});
+
+test('CA8: conta fixa continua fixa quando falta um mês da janela', () => {
+  const t = ['2026-09', '2026-11'].flatMap((m) => [1000, 2000, 3000, 4000, 5000].map((v) => gasto('LOJA PARC 01/10', v, `${m}-10`, cat('Compras'))));
+  assert.deepEqual(sugerirCortes(montarDestinos(t, MESES)), []);
+});
+
+test('CA8: compra marcada como parcela nunca é compra que varia, mesmo com um só mês', () => {
+  const t = [1, 2, 3, 4].map((k) => gasto(`MAGALU PARC 0${k}/12`, 20000 + k, '2026-11-10', cat('Compras')));
+  assert.deepEqual(sugerirCortes(montarDestinos(t, MESES)), []);
+  const extenso = [1, 2, 3, 4].map((k) => gasto(`MAGALU (Parcela ${k} / 12)`, 20000 + k, '2026-11-10', cat('Compras')));
+  assert.deepEqual(sugerirCortes(montarDestinos(extenso, MESES)), []);
 });
