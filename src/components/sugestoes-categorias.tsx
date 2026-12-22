@@ -15,13 +15,15 @@ type Resultado = { classificadas: number; ignoradas: number; regras_criadas: num
 
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 const suave = { color: "var(--grafite)" } as const;
+/** Mesmo teto de aplicar_categorias_sugeridas no banco. */
+const MAX_REGRAS = 200;
 
 /**
  * Categorizar gastos com a ajuda do Claude, por copiar e colar. O app não envia nada:
  * monta o texto, confere a resposta colada e só grava depois da revisão.
  * O resultado fica aqui (e não na página) para não sumir quando o refresh esvazia a lista.
  */
-export default function SugestoesCategorias({ lugares, ficaram, categorias }: { lugares: Lugar[]; ficaram: number; categorias: Categoria[] }) {
+export default function SugestoesCategorias({ lugares, ficaram, categorias, regrasAtivas }: { lugares: Lugar[]; ficaram: number; categorias: Categoria[]; regrasAtivas: number }) {
   const router = useRouter();
   // Pelo nome: depois do refresh a numeração muda, mas o lugar desmarcado continua o mesmo.
   const [desmarcados, setDesmarcados] = useState<Set<string>>(new Set());
@@ -65,6 +67,18 @@ export default function SugestoesCategorias({ lugares, ficaram, categorias }: { 
   const linhas = revisao ? revisao.lugares.filter((l) => revisao.respondidos.has(l.n)) : [];
   const itens = linhas.filter((l) => escolha[l.n]).map((l) => ({ categoria_id: escolha[l.n], transacao_ids: l.ids, padrao: l.padrao }));
 
+  // As regras são criadas na ordem da lista, até o teto.
+  const comRegra = new Set(linhas.filter((l) => escolha[l.n] && l.padrao).slice(0, Math.max(0, MAX_REGRAS - regrasAtivas)).map((l) => l.n));
+  function avisoDaRegra(l: Lugar): string {
+    if (!escolha[l.n]) return "Nada será gravado neste lugar.";
+    if (l.regraAtual) {
+      const nome = categorias.find((c) => c.id === l.regraAtual)?.nome;
+      return nome ? `Já existe uma regra que leva os próximos gastos para ${nome}. Nenhuma nova será criada.` : "Já existe uma regra com este nome em Categorias. Nenhuma nova será criada.";
+    }
+    if (!l.padrao) return "A regra não será criada: o nome é curto ou genérico, ou não identifica só este lugar.";
+    return comRegra.has(l.n) ? "Os próximos gastos entram sozinhos." : `A regra não será criada: você chegou ao limite de ${MAX_REGRAS} regras.`;
+  }
+
   async function aplicar() {
     if (emAndamento.current || itens.length === 0) return;
     emAndamento.current = true;
@@ -92,6 +106,7 @@ export default function SugestoesCategorias({ lugares, ficaram, categorias }: { 
         <p role="status" aria-label="Resultado da gravação" className="vidro-soberano min-w-0 break-words p-4 text-sm">
           Pronto: {plural(resultado.classificadas, "gasto classificado", "gastos classificados")}, {plural(resultado.ignoradas, "ignorado", "ignorados")}, {plural(resultado.regras_criadas, "regra criada", "regras criadas")} e {plural(resultado.regras_nao_criadas, "não criada", "não criadas")}.
           {resultado.ignoradas > 0 && " Ignorados são gastos que já tinham categoria ou não eram compra no cartão."}
+          {resultado.regras_nao_criadas > 0 && ` Regra não é criada quando o nome é curto ou genérico, quando já existe uma regra para ele ou no limite de ${MAX_REGRAS} regras.`}
         </p>
       )}
 
@@ -110,7 +125,7 @@ export default function SugestoesCategorias({ lugares, ficaram, categorias }: { 
             </p>
             {ficaram > 0 && (
               <p className="text-sm" style={suave}>
-                {plural(ficaram, "lugar ficou de fora", "lugares ficaram de fora")} desta vez (limite de 100 lugares e 2.000 gastos). Depois de aplicar, volte aqui para ver os próximos.
+                {plural(ficaram, "lugar ficou de fora", "lugares ficaram de fora")} desta vez (limite de 100 lugares e 2.000 gastos). Os próximos aparecem aqui conforme os desta lista ganharem categoria.
               </p>
             )}
             <div>
@@ -173,7 +188,7 @@ export default function SugestoesCategorias({ lugares, ficaram, categorias }: { 
                   {categorias.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
                 </select>
                 <p className="text-xs" style={suave}>
-                  {!escolha[l.n] ? "Nada será gravado neste lugar." : l.padrao ? "Os próximos gastos entram sozinhos." : "A regra não será criada: o nome é curto ou genérico, ou não identifica só este lugar."}
+                  {avisoDaRegra(l)}
                 </p>
               </li>
             ))}

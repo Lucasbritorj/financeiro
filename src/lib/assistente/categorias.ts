@@ -5,13 +5,16 @@ import { erroPrevisto } from "../erros.ts";
 import { chaveEstabelecimento } from "../para-onde-foi.ts";
 
 const semAcento = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
-const NAO_E_COMPRA = /\b(?:PIX|TED|DOC|SAQUE|BOLETO|PAGAMENTO|PAGTO|PGTO|TRANSF\w*)\b/;
-const SINAL_DE_COMPRA = /\b(?:COMPRA|CARTAO)\b/;
+// Limite por letra, não por \b: em "PIX_JOAO" e "TED123" o \b não separa. "PIX" vale até colado; "PIXEL" não é Pix.
+// "PAG JOAO" é pagamento a pessoa; "PAG*" e "PAG SEGURO" são maquininha.
+const NAO_E_COMPRA = /PIX(?!EL)|(?<![A-Z])(?:TED(?:S|INTERNET)?|TEV|DOC|TRF|SAQUES?|BOLETOS?|PAG(?=\s+(?!SEGURO)[A-Z])|PAGAMENTOS?|PAGTOS?|PGTO?S?|TRANSF[A-Z]*)(?![A-Z])/;
+const SINAL_DE_COMPRA = /(?<![A-Z])(?:COMPRAS?|CARTAO)(?![A-Z])/;
 
 /** Só compra no cartão: crédito, ou débito cuja descrição diz que é compra. */
 export function ehCompraNoCartao(t: { descricao: string; forma_pagamento: string }): boolean {
   if (t.forma_pagamento !== "CREDITO" && t.forma_pagamento !== "DEBITO") return false;
-  const d = semAcento(t.descricao);
+  // "T.E.D." vira "TED."
+  const d = semAcento(t.descricao).replace(/\b([A-Z])\.(?=[A-Z]\b)/g, "$1");
   if (NAO_E_COMPRA.test(d)) return false;
   return t.forma_pagamento === "CREDITO" || SINAL_DE_COMPRA.test(d);
 }
@@ -20,17 +23,46 @@ export const MAX_LUGARES = 100;
 export const MAX_IDS = 2000;
 const MAX_NOME = 60;
 
-export type Lugar = { n: number; nome: string; ids: string[]; total: number; padrao: string | null };
+export type Lugar = {
+  n: number;
+  nome: string;
+  ids: string[];
+  total: number;
+  /** Nome que vira regra nova. Null = nenhuma regra será criada. */
+  padrao: string | null;
+  /** Categoria da regra que já pega os próximos gastos deste lugar, ou que já usa este nome. */
+  regraAtual: string | null;
+};
+/** Regra ativa, na ordem em que o banco aplica (prioridade e depois a mais antiga). */
+export type RegraAtiva = {
+  padrao: string;
+  categoria_id: string;
+  prioridade: number;
+  /** A categoria está ativa e é de despesa: só assim a regra classifica gasto. */
+  despesa: boolean;
+};
 type Gasto = { id: string; descricao: string; valor_total: number; forma_pagamento: string };
 
-/** Uma linha só, sem caractere de controle ou invisível, no máximo 60 caracteres. */
+// Valor, data e hora que o banco escreve na descrição. "25 DE MARCO" e "7-11" são nomes e ficam.
+const VALOR_DATA_HORA = new RegExp([
+  "(?:R\\$|\\bBRL)\\s*\\d[\\d.,]*",
+  "\\b\\d{4}[-./]\\d{2}[-./]\\d{2}(?:T[\\d:.]+Z?)?\\b",
+  "\\b\\d{1,2}[-./]\\d{1,2}[-./](?:\\d{4}|\\d{2})\\b",
+  "\\b\\d{1,2}[:H]\\d{2}(?::\\d{2})?H?\\b",
+  "\\b\\d+(?:\\.\\d{3})*[.,]\\d{2}(?:BRL)?\\b",
+  "\\b\\d{2}-\\d{2}\\b",
+  "\\b\\d{1,2}[-/ ]?(?:JAN|FEV|MAR|ABR|MAI|JUN|JUL|AGO|SET|OUT|NOV|DEZ)(?:[-/ ]?(?:\\d{4}|\\d{2}))?\\b",
+].join("|"), "gi");
+
+/** Uma linha só, sem valor, data, caractere de controle ou invisível, no máximo 60 caracteres. */
 function nomeDoLugar(descricao: string): string {
-  const limpo = chaveEstabelecimento(descricao).replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, " ").replace(/\s+/g, " ").trim();
-  return limpo.slice(0, MAX_NOME).trim() || "SEM DESCRICAO";
+  const semDatas = descricao.replace(/_/g, " ").replace(/\bPAG SEGURO\b/gi, "PAGSEGURO").replace(VALOR_DATA_HORA, " ");
+  const limpo = chaveEstabelecimento(semDatas).replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, " ").replace(/\s+/g, " ").trim();
+  return /\p{L}/u.test(limpo) ? limpo.slice(0, MAX_NOME).trim() : "SEM DESCRICAO";
 }
 
 // Palavras do banco, da bandeira e da maquininha: sozinhas não dizem qual é o lugar.
-const GENERICO = /\b(?:MERCADO ?PAGO|PAGSEGURO|PAGBANK|PICPAY|SUMUP|STONE|CIELO|GETNET|INFINITEPAY|COMPRAS?|CARTAO|DEBITO|CREDITO|VISA|ELECTRON|MASTERCARD|MAESTRO|ELO|NACIONAL|INTERNACIONAL|SEM DESCRICAO|NO|DE)\b/g;
+const GENERICO = /\b(?:MERCADO ?PAGO|PAGSEG(?:URO)?|PAGAR\.?ME|PAYPAL|REDESHOP|PAGBANK|PICPAY|SUMUP|STONE|CIELO|GETNET|INFINITEPAY|COMPRAS?|CARTAO|DEBITO|CREDITO|VISA|ELECTRON|MASTERCARD|MAESTRO|ELO|HIPERCARD|AMERICAN EXPRESS|AMEX|DINERS(?: CLUB)?|REDECARD|REDE|SAFRAPAY|A VISTA|PARCELAD[AO]S?|PARCELAS?|FINAL|APROVAD[AO]|REALIZAD[AO]|AUTORIZAD[AO]|EFETUAD[AO]|VIRTUAL|ONLINE|NACIONAL|INTERNACIONAL|SEM DESCRICAO|NO|DE)\b/g;
 
 /**
  * O nome vira regra só se tem 5 letras ou mais sem contar palavras genéricas, está escrito igual
@@ -43,8 +75,20 @@ function padraoDoLugar(nome: string, descricoes: string[], deOutros: string[]): 
   return descricoes.every(contem) && !deOutros.some(contem) ? nome : null;
 }
 
+// Prioridade da regra que aplicar_categorias_sugeridas cria. No empate, a mais antiga vence.
+const PRIORIDADE_NOVA = 100;
+
+/** Regra ativa que faz o banco não criar outra para este nome, ou que venceria a nova. */
+function regraQueJaPega(nome: string, padrao: string | null, descricoes: string[], regras: readonly RegraAtiva[]): string | null {
+  const contem = (texto: string, r: RegraAtiva) => texto.toLowerCase().includes(r.padrao.toLowerCase());
+  const pega = regras.find((r) => r.despesa && descricoes.every((d) => contem(d, r))
+    && (padrao === null || r.prioridade <= PRIORIDADE_NOVA || contem(nome, r)));
+  const mesmoNome = padrao === null ? undefined : regras.find((r) => r.padrao.trim().toLowerCase() === padrao.toLowerCase());
+  return (pega ?? mesmoNome)?.categoria_id ?? null;
+}
+
 /** Agrupa as compras no cartão sem categoria por lugar, dos maiores para os menores. */
-export function agruparSemCategoria(transacoes: readonly Gasto[]): { lugares: Lugar[]; ficaram: number } {
+export function agruparSemCategoria(transacoes: readonly Gasto[], regras: readonly RegraAtiva[] = []): { lugares: Lugar[]; ficaram: number } {
   const grupos = new Map<string, { ids: string[]; total: number; descricoes: string[] }>();
   for (const t of transacoes) {
     if (!ehCompraNoCartao(t)) continue;
@@ -66,7 +110,9 @@ export function agruparSemCategoria(transacoes: readonly Gasto[]): { lugares: Lu
     }
     ids += g.ids.length;
     const deOutros = ordenados.flatMap(([outro, o]) => (outro === nome ? [] : o.descricoes));
-    lugares.push({ n: lugares.length + 1, nome, ids: g.ids, total: g.total, padrao: padraoDoLugar(nome, g.descricoes, deOutros) });
+    const padrao = padraoDoLugar(nome, g.descricoes, deOutros);
+    const regraAtual = regraQueJaPega(nome, padrao, g.descricoes, regras);
+    lugares.push({ n: lugares.length + 1, nome, ids: g.ids, total: g.total, padrao: regraAtual === null ? padrao : null, regraAtual });
   }
   return { lugares, ficaram };
 }
@@ -87,7 +133,7 @@ export function montarTexto(lugares: readonly Lugar[], nomesCategorias: readonly
 }
 
 export const MAX_RESPOSTA = 100_000;
-const MAX_TENTATIVAS_DE_ARRAY = 50;
+const MAX_TENTATIVAS_DE_ARRAY = 500;
 const comparavel = (s: string) => semAcento(s).replace(/\s+/g, " ").trim();
 
 /** Fim do array que abre em `inicio`, respeitando textos entre aspas. -1 se o texto acaba antes. */
@@ -106,38 +152,27 @@ function fimDoArray(texto: string, inicio: number): number {
   return -1;
 }
 
-/** Primeiro array JSON válido de objetos no texto, mesmo com conversa ou cerca de código em volta. */
-function extrairArray(texto: string): unknown[] | null {
+/** Arrays JSON de objetos no texto, na ordem, mesmo com conversa ou cerca de código em volta. */
+function extrairArrays(texto: string): unknown[][] {
+  const achados: unknown[][] = [];
   let tentativas = 0;
   for (let i = texto.indexOf("["); i >= 0 && tentativas < MAX_TENTATIVAS_DE_ARRAY; i = texto.indexOf("[", i + 1)) {
+    tentativas++;
     const fim = fimDoArray(texto, i);
     if (fim < 0) continue;
-    tentativas++;
     try {
       const valor: unknown = JSON.parse(texto.slice(i, fim + 1));
-      if (Array.isArray(valor) && valor.some((x) => typeof x === "object" && x !== null && !Array.isArray(x))) return valor;
+      if (!Array.isArray(valor) || !valor.some((x) => typeof x === "object" && x !== null && !Array.isArray(x))) continue;
+      achados.push(valor);
+      i = fim;
     } catch {
       // Não era JSON: pode ser um colchete de conversa. Segue para o próximo.
     }
   }
-  return null;
+  return achados;
 }
 
-/**
- * Lê a resposta colada. Só vale linha de um lugar da lista, com número e nome iguais, e categoria
- * de despesa do usuário ou "não sei" (null). Erro claro quando nada serve.
- */
-export function lerResposta(
-  texto: string,
-  lugares: readonly Lugar[],
-  categorias: readonly { id: string; nome: string }[],
-): { escolhas: Map<number, string | null>; descartadas: number; semResposta: number } {
-  if (texto.length > MAX_RESPOSTA) throw erroPrevisto("A resposta é grande demais. Cole só o JSON que o Claude devolveu.");
-  const itens = extrairArray(texto);
-  if (!itens) throw erroPrevisto("Não consegui ler a resposta. Peça ao Claude só o JSON e cole a resposta inteira, sem cortar.");
-  const nomes = new Map(lugares.map((l) => [l.n, comparavel(l.nome)]));
-  const ids = new Map<string, string>();
-  for (const c of categorias) if (!ids.has(comparavel(c.nome))) ids.set(comparavel(c.nome), c.id);
+function conferirItens(itens: unknown[], nomes: ReadonlyMap<number, string>, ids: ReadonlyMap<string, string>) {
   const escolhas = new Map<number, string | null>();
   let descartadas = 0;
   for (const item of itens) {
@@ -154,6 +189,27 @@ export function lerResposta(
     }
     escolhas.set(n, id);
   }
+  return { escolhas, descartadas };
+}
+
+/**
+ * Lê a resposta colada. Só vale linha de um lugar da lista, com número e nome iguais, e categoria
+ * de despesa do usuário ou "não sei" (null). Colar a conversa inteira traz junto o exemplo e a lista
+ * do pedido: vale o array com mais linhas que conferem e, no empate, o último. Erro claro quando nada serve.
+ */
+export function lerResposta(
+  texto: string,
+  lugares: readonly Lugar[],
+  categorias: readonly { id: string; nome: string }[],
+): { escolhas: Map<number, string | null>; descartadas: number; semResposta: number } {
+  if (texto.length > MAX_RESPOSTA) throw erroPrevisto("A resposta é grande demais. Cole só o JSON que o Claude devolveu.");
+  const arrays = extrairArrays(texto);
+  if (arrays.length === 0) throw erroPrevisto("Não consegui ler a resposta. Peça ao Claude só o JSON e cole a resposta inteira, sem cortar.");
+  const nomes = new Map(lugares.map((l) => [l.n, comparavel(l.nome)]));
+  const ids = new Map<string, string>();
+  for (const c of categorias) if (!ids.has(comparavel(c.nome))) ids.set(comparavel(c.nome), c.id);
+  const { escolhas, descartadas } = arrays.map((itens) => conferirItens(itens, nomes, ids))
+    .reduce((melhor, atual) => (atual.escolhas.size >= melhor.escolhas.size ? atual : melhor));
   if (escolhas.size === 0) throw erroPrevisto("Nenhuma linha da resposta confere com a lista. Confira se você copiou o texto desta tela e cole a resposta do Claude.");
   return { escolhas, descartadas, semResposta: lugares.filter((l) => !escolhas.has(l.n)).length };
 }

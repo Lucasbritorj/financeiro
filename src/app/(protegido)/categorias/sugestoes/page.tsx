@@ -50,12 +50,23 @@ export default async function SugestoesCategoriasPage() {
     if (cursor) q = q.gt("id", cursor);
     return q.abortSignal(AbortSignal.timeout(15000));
   });
-  const { lugares, ficaram } = agruparSemCategoria(gastos);
+  // Mesma ordem em que o banco escolhe a regra: prioridade e, no empate, a mais antiga.
+  const regras = await supabase
+    .from("regras_categorizacao")
+    .select("id, padrao, categoria_id, prioridade")
+    .is("deleted_at", null)
+    .order("prioridade")
+    .order("created_at")
+    .order("id")
+    .abortSignal(AbortSignal.timeout(15000));
+  if (regras.error) throw new Error(regras.error.message);
+  const deDespesa = new Set(categorias.map((c) => c.id));
+  const { lugares, ficaram } = agruparSemCategoria(gastos, regras.data.map((r) => ({ ...r, despesa: deDespesa.has(r.categoria_id) })));
 
   return (
     <div className="grid min-w-0 gap-6">
       {cabecalho}
-      <SugestoesCategorias lugares={lugares} ficaram={ficaram} categorias={categorias} />
+      <SugestoesCategorias lugares={lugares} ficaram={ficaram} categorias={categorias} regrasAtivas={regras.data.length} />
     </div>
   );
 }

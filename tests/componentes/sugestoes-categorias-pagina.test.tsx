@@ -1,5 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
 const banco = vi.hoisted(() => ({ tabelas: {} as Record<string, unknown[]>, erro: null as string | null }));
 vi.mock("@/lib/supabase/server", () => ({
@@ -63,4 +64,16 @@ test("sem gasto, explica e leva a Enviar arquivo", async () => {
   render(await Pagina());
   expect(screen.getByText(/Não há compras no cartão sem categoria/)).toBeVisible();
   expect(screen.getByRole("link", { name: "Enviar arquivo" })).toHaveAttribute("href", "/importar");
+});
+
+test("CA5: a página lê as regras ativas e avisa quando uma delas já cobre o lugar", async () => {
+  const u = userEvent.setup();
+  banco.tabelas = { categorias: cats, transacoes_origem: [gasto("1", "PADARIA ESTRELA", "CREDITO")], regras_categorizacao: [{ id: "r1", padrao: "padaria", categoria_id: "c1", prioridade: 100 }] };
+  render(await Pagina());
+  await u.click(screen.getByLabelText("Cole a resposta do Claude"));
+  await u.paste('[{"n":1,"lugar":"PADARIA ESTRELA","categoria":"Mercado"}]');
+  await u.click(screen.getByRole("button", { name: "Conferir resposta" }));
+  expect(await screen.findByText(/Já existe uma regra que leva os próximos gastos para Mercado/)).toBeVisible();
+  banco.erro = "regras_categorizacao";
+  await expect(Pagina()).rejects.toThrow("falha simulada");
 });

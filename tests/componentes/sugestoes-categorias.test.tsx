@@ -10,8 +10,8 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({ rpc }) }));
 
 const LUGARES: Lugar[] = [
-  { n: 1, nome: "MERCADO SOL", ids: ["c"], total: 9000, padrao: null },
-  { n: 2, nome: "PADARIA ESTRELA", ids: ["a", "b"], total: 4000, padrao: "PADARIA ESTRELA" },
+  { n: 1, nome: "MERCADO SOL", ids: ["c"], total: 9000, padrao: null, regraAtual: null },
+  { n: 2, nome: "PADARIA ESTRELA", ids: ["a", "b"], total: 4000, padrao: "PADARIA ESTRELA", regraAtual: null },
 ];
 const CATEGORIAS = [{ id: "cat-merc", nome: "Mercado" }, { id: "cat-saude", nome: "Saúde" }];
 const RESPOSTA = JSON.stringify([
@@ -20,7 +20,7 @@ const RESPOSTA = JSON.stringify([
 ]);
 
 function tela(extra: Partial<React.ComponentProps<typeof SugestoesCategorias>> = {}) {
-  return <SugestoesCategorias lugares={LUGARES} ficaram={0} categorias={CATEGORIAS} {...extra} />;
+  return <SugestoesCategorias lugares={LUGARES} ficaram={0} categorias={CATEGORIAS} regrasAtivas={0} {...extra} />;
 }
 const textoCopiado = () => (screen.getByLabelText("Texto para colar no Claude") as HTMLTextAreaElement).value;
 async function conferir(u: ReturnType<typeof userEvent.setup>, resposta = RESPOSTA) {
@@ -164,13 +164,38 @@ test("sucesso mostra os números e a mensagem sobrevive ao refresh que esvazia a
 test("avisa quantos lugares ficaram de fora", () => {
   render(tela({ ficaram: 7 }));
   expect(screen.getByText(/7 lugares ficaram de fora/)).toBeVisible();
+  expect(screen.getByText(/conforme os desta lista ganharem categoria/)).toBeVisible();
 });
 
 test("o texto colado e os nomes nunca viram HTML", async () => {
   const u = userEvent.setup();
-  const hostil: Lugar[] = [{ n: 1, nome: "<IMG SRC=X ONERROR=ALERT(1)>", ids: ["z"], total: 100, padrao: null }];
+  const hostil: Lugar[] = [{ n: 1, nome: "<IMG SRC=X ONERROR=ALERT(1)>", ids: ["z"], total: 100, padrao: null, regraAtual: null }];
   const { container } = render(tela({ lugares: hostil }));
   await conferir(u, JSON.stringify([{ n: 1, lugar: "<IMG SRC=X ONERROR=ALERT(1)>", categoria: "Mercado" }]));
   await screen.findByRole("button", { name: "Aplicar" });
   expect(container.querySelector("img")).toBeNull();
+});
+
+test("CA5: quando já existe regra para o nome, a tela não promete regra nova e diz para onde ela leva", async () => {
+  const u = userEvent.setup();
+  render(tela({ lugares: [LUGARES[0], { ...LUGARES[1], padrao: null, regraAtual: "cat-saude" }] }));
+  await conferir(u);
+  expect(await screen.findByText(/Já existe uma regra que leva os próximos gastos para Saúde/)).toBeVisible();
+  expect(screen.queryByText(/próximos gastos entram sozinhos/i)).toBeNull();
+});
+
+test("CA5: no limite de 200 regras a tela avisa antes de gravar", async () => {
+  const u = userEvent.setup();
+  render(tela({ regrasAtivas: 200 }));
+  await conferir(u);
+  expect(await screen.findByText(/limite de 200 regras/)).toBeVisible();
+  expect(screen.queryByText(/próximos gastos entram sozinhos/i)).toBeNull();
+});
+
+test("CA5: o resultado explica por que uma regra não foi criada", async () => {
+  const u = userEvent.setup();
+  render(tela());
+  await conferir(u);
+  await u.click(await screen.findByRole("button", { name: "Aplicar" }));
+  expect(await screen.findByRole("status", { name: "Resultado da gravação" })).toHaveTextContent(/já existe uma regra.*limite de 200 regras/);
 });
