@@ -1,5 +1,8 @@
 # Atualização das bibliotecas com falha de segurança (branch fix/dependencias-seguranca)
 
+2026-12-22 Entrega: PR 27 com CI verde, merge deb91fd na master; Vercel dpl_8qSbRfYCGy8rz5VSHPjMag6QdTmj no ar. O alias financeiro-brito-s não segue publicação pelo GitHub e foi apontado à mão; financeiro-seven-gamma segue sozinho.
+2026-12-22 Prova: backup restaurado (60 tabelas) -> migração 20261221210000 em transação única -> dados anteriores idênticos e permissões conferidas; smoke de produção 3/3; Chromium 1280 e 375 px sem erro de console. Falta a conferência com login do Lucas.
+2026-12-22 Revisão de segurança do PR 27: nenhum achado alto ou médio.
 2026-12-22 Autorização: Lucas autorizou enviar ao GitHub, instalar a migração 20261221210000 no banco real com backup antes e publicar.
 2026-12-22 Prova: npm audit -> 0 vulnerabilidades (antes, em produção: 1 crítica, 3 altas, 1 moderada); npm run gate -> verde (656 unidade, 206 componentes, tipos, lint, build); npm ci -> 0; Lighthouse CI -> aprovado; em bfa944b, antes de subir só o sharp: navegador 50 jornadas com login (inclui XLSX), 16 da tela de entrada e 2 de CSP aprovadas; smoke local -> verde.
 2026-12-22 Revisão: aprovado — revisão independente de bfa944b, "aprovado com ressalvas", sem achado alto nem médio. O sharp foi corrigido depois dela (0.35.6), com gate e Lighthouse repetidos. Fica aberto: a troca forçada do unzipper contraria a faixa do exceljs; reconferir ao atualizar o exceljs.
