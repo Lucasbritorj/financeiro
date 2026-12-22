@@ -52,6 +52,7 @@ test("CA9/CA10: lançamento sem conta gera prévia e sem categoria leva à class
   expect(link).toContain("categoria=sem");
   expect(link).toContain(`ate=${ultimo}-`);
   expect(link).not.toContain("de=");
+  expect(screen.getByRole("link", { name: "Categorizar com ajuda da IA" })).toHaveAttribute("href", "/categorias/sugestoes");
 });
 
 test("sem dados orienta a importar; mês futuro volta ao último completo", async () => {

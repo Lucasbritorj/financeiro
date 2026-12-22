@@ -1,6 +1,7 @@
 # IA nos gastos (branch feat/ia-gastos)
 
 2026-12-22 Decisão do Lucas: sem API; copiar e colar no Claude Pro. Plano aprovado com essa ressalva.
+2026-12-22 Prova: fases 1 e 2 (categorias) -> npm test 726/726 antes do ajuste abaixo e 22/22 no arquivo depois dele; SQL local 27/27 com 59 asserts novos; componentes 22/22; tsc 0; lint 0 erros. A sonda achou e corrigiu dois defeitos: nome genérico (COMPRA CARTAO, MAESTRO, PAGSEGURO) virava regra, e regra de nome contido em outro (AMAZON em AMAZON PRIME) pegaria os dois.
 2026-12-22 Prova: fase 3 (resumo do mês) -> vermelho e depois verde; unidade do resumo 13/13, componente de Análise 8/8, tsc 0, eslint limpo. A leitura do código achou e corrigiu três falhas: mês encerrado sem conferência não ia como parcial, mês sem renda mostrava saldo negativo e previsão sem conta cadastrada não avisava.
 
 # Novo visual (branch feat/novo-visual)

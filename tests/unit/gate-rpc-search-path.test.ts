@@ -39,16 +39,18 @@ import {
 // função invoker, três definers novos e substitui três definers existentes.
 // A correção posterior substitui criar_assinatura, editar_assinatura e
 // excluir_cartao: +3 statements, sem nome distinto novo.
+// A migração 20261222180000 (categorias sugeridas) acrescenta aplicar_categorias_sugeridas e
+// recria seed_categorias_padrao: +2 definers com search_path vazio, +1 nome distinto.
 const ESPERADO = {
-  // Central de assinaturas e três RPCs de edição da entrega de 16/10.
-  statements: 135,
-  definers: 116,
+  // Central de assinaturas e três RPCs de edição da entrega de 16/10, mais as categorias sugeridas.
+  statements: 137,
+  definers: 118,
   naoDefiners: 19,
-  definersDistintos: 75,
+  definersDistintos: 76,
   /** Statements de definer com o search_path seguro. */
-  comVazio: 115,
+  comVazio: 117,
   /** Nomes distintos de definer com o search_path seguro. */
-  distintosComVazio: 74,
+  distintosComVazio: 75,
   /** A exceção declarada: rls_auto_enable, 'pg_catalog'. */
   violacoesCruas: 1,
 } as const;

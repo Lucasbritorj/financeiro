@@ -13,7 +13,7 @@ Tirar do Lucas o trabalho de classificar gasto por gasto e dar um resumo pronto 
 - **CA2:** Só entra compra no cartão: crédito, ou débito cuja descrição diga que é compra. Pix, transferência, boleto, saque e dinheiro ficam de fora, mesmo que importados como débito ou crédito. O texto leva número da linha, nome do lugar limpo e nomes das categorias; valor, data, conta, e-mail da conta e identificador não entram.
 - **CA3:** A resposta colada só vale para linha marcada da lista, com número e nome iguais, e categoria de despesa minha ou "não sei". O resto é descartado e contado na tela. Resposta ilegível mostra erro claro e não muda nada.
 - **CA4:** Eu reviso e troco antes de gravar. "Aplicar" grava tudo ou nada, só em gasto que continua sem categoria, e repetir não muda nada.
-- **CA5:** Os próximos gastos do mesmo lugar já entram classificados, por regra, só quando o nome tem 5 letras ou mais e aparece literalmente em todas as descrições do grupo. Nos outros casos a tela avisa que a regra não foi criada. Regra existente nunca é trocada.
+- **CA5:** Os próximos gastos do mesmo lugar já entram classificados, por regra, só quando o nome tem 5 letras ou mais, sem contar palavras genéricas (cartão, bandeira, maquininha), aparece literalmente em todas as descrições do grupo e não aparece nas de outro lugar da lista. Nos outros casos a tela avisa que a regra não foi criada. Regra existente nunca é trocada.
 - **CA6:** Sem nenhuma categoria cadastrada, um clique cria as padrão mais Compras, Carro e Estudos.
 
 ### B. Resumo do mês para a IA (`/analise`)

@@ -72,7 +72,7 @@ export default function ParaOndeFoi({ dados }: { dados: DadosParaOndeFoi }) {
 
           {d.semCategoria > 0 && (
             <p className="text-sm" style={suave}>
-              <span className="numero-soberano" style={{ color: "var(--giz)" }}>{formatarCentavos(d.semCategoria)}</span> estão sem categoria. <Link href={semCategoria} className="underline">Classificar estes gastos</Link>
+              <span className="numero-soberano" style={{ color: "var(--giz)" }}>{formatarCentavos(d.semCategoria)}</span> estão sem categoria. <Link href={semCategoria} className="underline">Classificar estes gastos</Link> ou <Link href="/categorias/sugestoes" className="underline">Categorizar com ajuda da IA</Link>.
             </p>
           )}
           {dinheiroVivo > 0 && (
