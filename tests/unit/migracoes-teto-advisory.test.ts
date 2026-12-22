@@ -464,10 +464,11 @@ test("migrações reais: todo teto anti-abuso tem advisory lock antes do count",
       "public.criar_cofrinho",
       "public.criar_receitas_previstas",
       "public.consultar_receitas_previstas",
+      "public.aplicar_categorias_sugeridas",
     ]),
     "as quatro RPCs com teto anti-abuso (versão final na 0019) com lock antes do count",
   );
-  assert.equal(r.tetoComLock.length, 6);
+  assert.equal(r.tetoComLock.length, 7);
   assert.deepEqual(
     new Set(r.naoTeto.map((n) => n.nome)),
     new Set(["public.criar_importacao", "public.excluir_transacao", "public.consultar_reversao_importacao", "public.consultar_conta_bancaria", "public.transferir_entre_contas", "public.consultar_previa_regra"]),

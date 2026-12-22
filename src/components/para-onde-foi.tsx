@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { nomeMes } from "@/lib/insights";
 import { formatarCentavos } from "@/lib/money";
-import type { Corte } from "@/lib/para-onde-foi";
+import { mesesComGasto, type Corte } from "@/lib/para-onde-foi";
 import type { DadosParaOndeFoi } from "@/lib/para-onde-foi-consulta";
 
 const LUGARES_VISIVEIS = 8;
@@ -16,6 +16,7 @@ function explicar(c: Corte): string {
 export default function ParaOndeFoi({ dados }: { dados: DadosParaOndeFoi }) {
   const { destinos: d, cortes, selos, dinheiroVivo, ate } = dados;
   const previa = selos.some((s) => !s.conferido);
+  const usados = mesesComGasto(d);
   // Sem data inicial: parcela de compra antiga também entra neste total.
   const semCategoria = `/transacoes?categoria=sem&tipo=DESPESA&ate=${ate}`;
   return (
@@ -48,6 +49,7 @@ export default function ParaOndeFoi({ dados }: { dados: DadosParaOndeFoi }) {
           <section aria-label="Onde cortar" className="grid gap-3">
             <h2 className="serifa text-xl">Onde cortar</h2>
             {previa && <p className="text-sm" style={{ color: "var(--ouro)" }}>Prévia: há mês parcial. Extrato ou fatura que falta pode parecer economia.</p>}
+            {usados.length < d.meses.length && <p className="text-sm" style={suave}>Médias calculadas só com os meses que têm gasto lançado: {usados.map(nomeMes).join(" e ")}.{usados.length === 1 && " Com um só mês não dá para separar parcela e conta fixa das compras que variam: confira antes de cortar."}</p>}
             {cortes.length ? (
               <>
                 <p className="text-sm" style={suave}>
@@ -72,7 +74,7 @@ export default function ParaOndeFoi({ dados }: { dados: DadosParaOndeFoi }) {
 
           {d.semCategoria > 0 && (
             <p className="text-sm" style={suave}>
-              <span className="numero-soberano" style={{ color: "var(--giz)" }}>{formatarCentavos(d.semCategoria)}</span> estão sem categoria. <Link href={semCategoria} className="underline">Classificar estes gastos</Link>
+              <span className="numero-soberano" style={{ color: "var(--giz)" }}>{formatarCentavos(d.semCategoria)}</span> estão sem categoria. <Link href={semCategoria} className="underline">Classificar estes gastos</Link> ou <Link href="/categorias/sugestoes" className="underline">Categorizar com ajuda da IA</Link>.
             </p>
           )}
           {dinheiroVivo > 0 && (

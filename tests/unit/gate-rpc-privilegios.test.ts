@@ -35,7 +35,8 @@ import {
 //   Vermelho — provado com SQL sintético inline em cada regra.
 
 const ESPERADO = {
-  definersDistintos: 75,
+  // +1: aplicar_categorias_sugeridas (20261222180000), com revoke de public e anon.
+  definersDistintos: 76,
   /** Uma só: o drift de pg_catalog do rls_auto_enable. */
   excecoes: 1,
 } as const;

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import NovaCategoriaForm from "@/components/nova-categoria-form";
 import OrcamentoCategoria from "@/components/orcamento-categoria";
@@ -35,7 +36,12 @@ export default async function CategoriasPage() {
 
   return (
     <div className="grid gap-6">
-      <h1 className="serifa text-2xl font-medium">Categorias</h1>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h1 className="serifa text-2xl font-medium">Categorias</h1>
+        <Link href="/categorias/sugestoes" className="botao-fantasma text-sm">
+          Categorizar com ajuda da IA
+        </Link>
+      </div>
 
       {categorias.length === 0 ? (
         <SemearCategorias />

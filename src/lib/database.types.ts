@@ -645,6 +645,7 @@ export type Database = {
       consultar_eventos_caixa:{Args:{p_hoje:string};Returns:Json};
       consultar_previa_regra:{Args:{p_transacao_id:string;p_categoria_id:string;p_padrao:string;p_prioridade:number};Returns:Json};
       salvar_regra_pessoal:{Args:{p_chave:string;p_transacao_id:string;p_categoria_id:string;p_padrao:string;p_prioridade:number;p_versao:string};Returns:Json};
+      aplicar_categorias_sugeridas:{Args:{p_itens:Json};Returns:Json};
       criar_receitas_previstas:{Args:{p_chave:string;p_descricao:string;p_forma:string;p_inicio:string;p_partes:Json;p_categoria_id:string|null};Returns:Json};
       consultar_receitas_previstas:{Args:{p_mes:string};Returns:Json};
       confirmar_receitas_previstas:{Args:{p_chave:string;p_ids:string[];p_data:string;p_valor:number;p_observacao:string|null};Returns:Json};

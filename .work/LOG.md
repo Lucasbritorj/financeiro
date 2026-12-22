@@ -1,5 +1,23 @@
+# IA nos gastos (branch feat/ia-gastos)
+
+2026-12-22 Decisão do Lucas: sem API; copiar e colar no Claude Pro. Plano aprovado com essa ressalva.
+2026-12-22 Prova: navegador local (Chromium 1259, banco descartável) -> jornada "IA por copiar e colar" 2/2: seis larguras, dois temas, axe sem violações, nenhum pedido a site externo, zero erro no console, gravação pela rota assinada e gasto seguinte já classificado. Capturas em 375 e 1280 conferidas.
+2026-12-22 Prova: fases 1 e 2 (categorias) -> npm test 726/726 antes do ajuste abaixo e 22/22 no arquivo depois dele; SQL local 27/27 com 59 asserts novos; componentes 22/22; tsc 0; lint 0 erros. A sonda achou e corrigiu dois defeitos: nome genérico (COMPRA CARTAO, MAESTRO, PAGSEGURO) virava regra, e regra de nome contido em outro (AMAZON em AMAZON PRIME) pegaria os dois.
+2026-12-22 Prova: fase 3 (resumo do mês) -> vermelho e depois verde; unidade do resumo 13/13, componente de Análise 8/8, tsc 0, eslint limpo. A leitura do código achou e corrigiu três falhas: mês encerrado sem conferência não ia como parcial, mês sem renda mostrava saldo negativo e previsão sem conta cadastrada não avisava.
+2026-12-22 Revisão rodada 1: segurança aprovado; padrões aprovado com ressalvas baixas; spec reprovado, com dez achados. Todos ganharam teste que falhava antes da correção.
+2026-12-22 Prova: estado final -> npm test 745/745; componentes 269/269; tsc 0; lint 0 erros, 44 avisos; SQL local 27/27 (banco sem mudança depois disso); Chromium 1440 e 320 com banco local 4/4; npm audit --omit=dev 0; gitleaks em src, tests, supabase e docs sem achados.
+2026-12-22 Revisão: aprovado — rodada 2, revisor independente no eixo da spec, "aprovado com ressalvas", sem achado alto. Os achados médios foram corrigidos e reconferidos por ele. A última regressão que ele apontou (compra "PAG *LOJA" saía da lista) foi corrigida com teste depois do parecer e não voltou ao revisor. Segurança e padrões não foram revisados de novo após as correções.
+2026-12-22 Autorização: Lucas autorizou enviar ao GitHub e abrir o PR, a revisão de segurança, a migração 20261222180000 no banco real com backup testado antes e a publicação.
+2026-12-22 Nota: a correção da média também muda a tela já publicada Para onde foi. Falta publicar: migração 20261222180000 só está no banco local.
+2026-12-22 Prova: revisão de segurança independente da branch no commit 545cba8 -> aprovado, nenhum achado alto ou médio; produção não foi acessada por ela.
+2026-12-22 Prova: CI do PR 29 falhou no npm audit por alerta novo em es-toolkit (indireta, via recharts). Atualizada de 1.49.0 para 1.54.0, só no lock -> npm audit --omit=dev 0; npm test 745/745; componentes 269/269; tsc 0.
+2026-12-22 Prova: backup do banco real restaurado e conferido em 60 tabelas, antes da migração; instalação ensaiada no banco local com rollback.
+
 # Novo visual (branch feat/novo-visual)
 
+2026-12-22 Prova: publicação do novo visual autorizada pelo Lucas -> PR 28 com os 5 jobs do CI verdes no commit 681d5b0, merge f7293c6 na master, deployment dpl_GRL3qcFXY5Y5RZbBd5569yj4AaTV pronto em produção.
+2026-12-22 Prova: npm run smoke em financeiro-seven-gamma -> 3 verificações verdes; Chromium 1440 e 375 no login -> service worker instalado, sem erro de console nem sobra lateral; telas internas sem sessão -> 307 para /login; Vercel -> nenhum erro de execução na última hora.
+2026-12-22 Nota: financeiro-brito-s não segue a master sozinho e foi apontado à mão para o deployment novo; continua atrás do login da Vercel. Falta a conferência com sessão real do Lucas.
 2026-12-22 Prova: npm test -> 692 aprovados; componentes -> 237 aprovados; tsc -> 0; lint -> 0 erros, 42 avisos; Chromium 1440 e 320 com build e banco local -> 67 aprovados, 1 pulado (só roda no computador). Depois dos dois últimos ajustes (motivo da falha de leitura e cancelar OCR), build novo e 27 jornadas de envio, fatura, contas e novo visual -> aprovadas, 1 pulada. Telas conferidas em captura.
 2026-12-22 Segurança: npm audit --omit=dev -> 0; gitleaks no diff -> sem achados; banco, API e proxy não mudaram.
 2026-12-22 Revisão: aprovado — dois revisores independentes, "aprovado com ressalvas"; os achados médios foram corrigidos e o eixo da spec, reconferido, virou "aprovado", condicionado à suíte verde. O revisor do eixo de padrões não reconferiu a correção dele. Os dois últimos ajustes saíram dessa reconferência e têm teste próprio, sem nova revisão.

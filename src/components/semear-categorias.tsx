@@ -34,7 +34,7 @@ export default function SemearCategorias() {
     >
       <h2 className="serifa text-lg font-medium">Comece com categorias prontas</h2>
       <p className="max-w-[52ch] text-sm" style={{ color: "var(--grafite)" }}>
-        Criamos um conjunto quente de categorias (Moradia, Mercado, Delivery…) e
+        Criamos um conjunto quente de categorias (Moradia, Mercado, Delivery, Compras, Carro, Estudos…) e
         algumas regras de comerciante — assim o app já classifica IFOOD, Uber ou
         farmácia sozinho. Você ajusta tudo depois.
       </p>

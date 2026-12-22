@@ -346,6 +346,51 @@ test('para onde foi: soma igual ao Dashboard, cortes em reais, selo e telas',asy
  expect(erros).toEqual([]);
 });
 
+test('IA por copiar e colar: categorias revisadas, regra para os próximos e resumo do mês',async({page,conta})=>{
+ test.setTimeout(240_000);
+ const erros:string[]=[];page.on('pageerror',e=>erros.push(e.message));page.on('console',m=>{if(m.type()==='error')erros.push(m.text());});
+ const externos:string[]=[];page.on('request',r=>{const h=new URL(r.url());if(h.protocol.startsWith('http')&&h.hostname!=='127.0.0.1')externos.push(r.url());});
+ await page.context().grantPermissions(['clipboard-read','clipboard-write']);
+ const [a,m]=hojeSaoPaulo().slice(0,7).split('-').map(Number);const mes=new Date(Date.UTC(a,m-2,1)).toISOString().slice(0,7);
+ const lancar=async(descricao:string,valor:number)=>expect((await conta.db.rpc('processar_transacao_completa',{p_descricao:descricao,p_valor_total:valor,p_tipo:'DESPESA',p_forma_pagamento:'DEBITO',p_data_compra:mes+'-05'})).error).toBeNull();
+ await lancar('COMPRA CARTAO PADARIA FICTICIA',12345);await lancar('COMPRA CARTAO PADARIA FICTICIA',1000);
+ await lancar('COMPRA CARTAO LOJA COM UM NOME BASTANTE COMPRIDO PARA CABER NO CELULAR',5000);
+ await lancar('COMPRA CARTAO CLINICA FICTICIA',7000);await lancar('PIX ENVIADO MARIA FICTICIA',9000);
+ const larguras=async(nome:string)=>{for(const largura of [320,375,768,1024,1280,1440]){
+  await page.setViewportSize({width:largura,height:largura===375?812:900});
+  for(const tema of ['claro','escuro']){
+   await page.evaluate(t=>{if(t==='claro')document.documentElement.setAttribute('data-tema','claro');else document.documentElement.removeAttribute('data-tema');},tema);
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),nome+' '+largura).toBe(true);
+   if([375,1280].includes(largura)){await page.waitForTimeout(300);await page.screenshot({path:test.info().outputPath(nome+'-'+largura+'-'+tema+'.png'),fullPage:true});const a11y=await new AxeBuilder({page}).analyze();expect(a11y.violations.map(v=>nome+' '+largura+' '+tema+' '+v.id+' '+v.nodes.map(n=>n.target).join(' '))).toEqual([]);}
+  }}};
+
+ await page.goto('/categorias/sugestoes');await page.getByRole('button',{name:/categorias/i}).click();
+ const texto=page.getByRole('textbox',{name:'Texto para colar no Claude'});await expect(texto).toHaveValue(/PADARIA FICTICIA/);
+ await page.getByRole('checkbox',{name:/CLINICA FICTICIA/}).uncheck();
+ const enviado=await texto.inputValue();
+ expect(enviado).not.toMatch(/CLINICA|MARIA|123,45|12345|\d{4}-\d{2}/);expect(enviado).toMatch(/Compras/);
+ await page.getByRole('button',{name:'Copiar texto'}).click();await expect(page.getByText('Copiado. Cole no Claude.')).toBeVisible();
+ expect((await page.evaluate(()=>navigator.clipboard.readText())).replaceAll('\r\n','\n')).toBe(enviado);
+ const lugares=JSON.parse(enviado.split('Lugares: ')[1]) as {n:number;lugar:string}[];expect(lugares).toHaveLength(2);
+ const resposta='Claro:\n'+JSON.stringify([...lugares.map(l=>({...l,categoria:l.lugar.startsWith('PADARIA')?'Mercado':'Compras'})),{n:99,lugar:'INVENTADO',categoria:'Mercado'}]);
+ await page.getByRole('textbox',{name:'Cole a resposta do Claude'}).fill(resposta);await page.getByRole('button',{name:'Conferir resposta'}).click();
+ const revisao=page.getByRole('region',{name:'Revisar'});await expect(revisao).toContainText('1 linha descartada');await expect(revisao).toContainText('R$ 133,45');
+ await larguras('categorias-ia');
+ await revisao.getByRole('button',{name:'Aplicar',exact:true}).click();
+ await expect(page.getByRole('status',{name:'Resultado da gravação'})).toContainText('3 gastos classificados, 0 ignorados, 2 regras criadas');
+ await expect(page.getByRole('checkbox')).toHaveCount(1);
+ await lancar('COMPRA CARTAO PADARIA FICTICIA',2000);
+ const linhas=await conta.db.from('transacoes_origem').select('descricao,categorias(nome)');expect(linhas.error).toBeNull();
+ const nomes=(d:string)=>linhas.data!.filter(l=>l.descricao.includes(d)).map(l=>l.categorias?.nome??null);
+ expect(nomes('PADARIA')).toEqual(['Mercado','Mercado','Mercado']);expect(nomes('CLINICA')).toEqual([null]);expect(nomes('MARIA')).toEqual([null]);
+
+ await page.goto('/analise?mes='+mes);await page.getByRole('link',{name:'Resumo para a IA'}).click();
+ const resumo=page.getByRole('textbox',{name:'Texto do resumo'});await expect(resumo).toHaveValue(/"Mercado": R\$ 153,45/);
+ const corpo=await resumo.inputValue();expect(corpo).toMatch(/PARCIAL: falta conferir extrato ou fatura/);expect(corpo).toMatch(/Saídas: R\$ 363,45/);expect(corpo).toMatch(/Nenhuma conta cadastrada/);expect(corpo).not.toMatch(/PADARIA|CLINICA|MARIA|LOJA COM/i);
+ await larguras('resumo-ia');
+ expect(externos).toEqual([]);expect(erros).toEqual([]);
+});
+
 test('OCR: PDF digitalizado é lido localmente e permanece para revisão',async({page,conta})=>{
  test.setTimeout(180_000);
  const c=await conta.db.rpc('criar_conta_bancaria',{p_nome:'Conta OCR',p_saldo_inicial:0,p_data_inicial:'2030-10-01'});expect(c.error).toBeNull();

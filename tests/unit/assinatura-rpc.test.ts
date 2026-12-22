@@ -8,3 +8,7 @@ test('assinatura não contém chave e muda por titular, operação e instante',(
  for(const b of [gerarAssinaturaRpc(chave,'outro','criar_importacao',tempo),gerarAssinaturaRpc(chave,'titular','confirmar_importacao',tempo),gerarAssinaturaRpc(chave,'titular','criar_importacao',tempo+1)])assert.notDeepEqual(a,b);
  assert.throws(()=>gerarAssinaturaRpc(undefined,'titular','criar_importacao',tempo));
 });
+test('a gravação em lote das categorias sugeridas exige a assinatura do servidor',()=>{
+ const a=gerarAssinaturaRpc('a'.repeat(64),'titular','aplicar_categorias_sugeridas',1_792_000_000);
+ assert.match(a['x-financeiro-assinatura'],/^[a-f0-9]{64}$/);
+});
