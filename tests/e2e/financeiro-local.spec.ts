@@ -10,6 +10,9 @@ import { pdfFicticio, pdfFicticioColunas } from './pdf-ficticio';
 import {pdfDigitalizado} from './pdf-digitalizado';
 import {RPCS_PROTEGIDAS,gerarAssinaturaRpc} from '../../src/lib/assinatura-rpc';
 
+// Mesmo Postgres da API em teste: a instância alternativa usa outra porta.
+const BANCO_LOCAL = process.env.NEXT_PUBLIC_SUPABASE_URL?.endsWith(':25321') ? 'supabase_db_financeiro-receitas-20' : 'supabase_db_financeiro-web';
+
 // Serviço de autenticação, API e Postgres reais. Não usa banco nem usuário remoto.
 base.skip(process.env.E2E_LOCAL !== "1", "Execute npm run test:e2e:local com Supabase local.");
 const test = base.extend<{ conta: { db: SupabaseClient<Database>; email: string } }>({
@@ -56,7 +59,7 @@ test('segurança: sessão HttpOnly, API própria, CSRF e saída confirmada',asyn
  const token=(await conta.db.auth.getSession()).data.session!.access_token;
  const direta=await fetch(process.env.NEXT_PUBLIC_SUPABASE_URL+'/rest/v1/rpc/criar_importacao',{method:'POST',headers:{apikey:process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({p_origem:'CSV',p_linhas:[]})});
  expect((await direta.json()).code).toBe('FW403');
- const menu=page.getByText('Menu',{exact:true});if(await menu.isVisible())await menu.click();
+ await page.getByLabel('Minha conta',{exact:true}).click();
  await page.getByRole('button',{name:'Sair',exact:true}).click();await expect(page).toHaveURL(/\/login$/);
  expect(await page.evaluate(async()=>(await fetch('/api/auth')).status)).toBe(401);
  const repeticao=await page.request.get('/api/auth',{headers:{cookie:cookies.map(c=>c.name+'='+c.value).join('; ')}});
@@ -102,7 +105,7 @@ test('previsão: saldo por data, reserva assistida e regra revisada',async({page
 });
 
 test('receitas: tipo primeiro, recebimento à vista e sinais do caixa',async({page,conta},testInfo)=>{
- await page.goto('/transacoes');
+ await page.goto('/transacoes');await page.getByRole('button',{name:'Novo lançamento',exact:true}).click();
  const form=page.getByRole('form',{name:'Nova transação',exact:true});
  await expect(form.locator('input,select,textarea').first()).toHaveAccessibleName('Tipo');
  await form.getByRole('combobox',{name:'Tipo',exact:true}).selectOption('RECEITA');
@@ -211,7 +214,7 @@ test('reserva inteligente: simula, salva preferências e mantém aportes explíc
  const arquivadoId=(arquivado.data as {cofrinho_id:string}).cofrinho_id;
  const uid=(await conta.db.auth.getUser()).data.user!.id;
  if(!/^[0-9a-f-]{36}$/.test(uid)||!/^[0-9a-f-]{36}$/.test(arquivadoId))throw new Error('ID de fixture inválido.');
- execFileSync('docker',['exec','-i','supabase_db_financeiro-web','psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-q'],{
+ execFileSync('docker',['exec','-i',BANCO_LOCAL,'psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-q'],{
   input:`begin; select set_config('request.jwt.claims','{"sub":"${uid}"}',true); set local role authenticated; select public.aportar_cofrinho('${arquivadoId}',100) from generate_series(1,1003); commit;`,stdio:['pipe','pipe','pipe'],timeout:30000,
  });
  expect((await conta.db.rpc('arquivar_cofrinho',{p_cofrinho_id:arquivadoId,p_arquivado:true})).error).toBeNull();
@@ -225,7 +228,7 @@ test('XLSX seguro: arquivo comprimido continua para revisão no navegador',async
  aba.addRow(['Data','Descrição','Valor']);aba.addRow(['01/10/2026','MERCADO XLSX TESTE',-12.34]);
  const bytes=await wb.xlsx.writeBuffer({zip:{compression:'DEFLATE'}});
  await page.goto('/importar');
- await page.getByLabel('O que você quer importar?').selectOption('extrato');
+ await page.getByRole('radio',{name:'Outra planilha',exact:true}).check();
  await page.getByLabel('Arquivo do extrato (CSV, OFX, OFC, XLSX ou PDF)').setInputFiles({name:'extrato-sintetico.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from(bytes)});
  await expect(page.getByRole('button',{name:/Importar 1 transa/})).toBeVisible();
  await expect(page.getByText('MERCADO XLSX TESTE').first()).toBeVisible();
@@ -437,7 +440,7 @@ test('reversão: prévia, confirmação, histórico e reimportação do arquivo'
  await page.getByRole('button',{name:'Atualizar histórico'}).click();
  await expect(page.getByRole('button',{name:'Conferir reversão'})).toHaveCount(1);
  const usuario=(await conta.db.auth.getUser()).data.user!.id;expect(usuario).toMatch(/^[a-f0-9-]{36}$/);
- execFileSync('docker',['exec','-i','supabase_db_financeiro-web','psql','-U','postgres','-d','postgres','-q','-v','ON_ERROR_STOP=1'],{input:`insert into public.importacoes(user_id,origem,status) values('${usuario}','CSV','CONFIRMADA');`,stdio:['pipe','pipe','pipe'],timeout:15000});
+ execFileSync('docker',['exec','-i',BANCO_LOCAL,'psql','-U','postgres','-d','postgres','-q','-v','ON_ERROR_STOP=1'],{input:`insert into public.importacoes(user_id,origem,status) values('${usuario}','CSV','CONFIRMADA');`,stdio:['pipe','pipe','pipe'],timeout:15000});
  await page.getByRole('button',{name:'Atualizar histórico'}).click();
  await expect(page.getByText('Quantidade não disponível',{exact:false})).toBeVisible();
  await page.getByRole('listitem').filter({hasText:'Extrato CSV'}).getByRole('button',{name:'Conferir reversão'}).click();
@@ -475,12 +478,12 @@ test('Itaú duas colunas: pagamento, moeda, IOF, futuras e competência sem mist
  expect(c.error).toBeNull();const id=(c.data as {cartao_id:string}).cartao_id;
  const arquivo={name:'fatura-ficticia-colunas.pdf',mimeType:'application/pdf',buffer:pdfFicticioColunas()};
  await page.goto('/importar');
- await expect(page.getByLabel('O que você quer importar?')).toHaveValue('');
- await page.getByLabel('O que você quer importar?').selectOption('extrato');
+ await expect(page.getByRole('group',{name:'O que você quer enviar?'})).toBeVisible();await expect(page.getByRole('radio',{checked:true})).toHaveCount(0);
+ await page.getByRole('radio',{name:'Outra planilha',exact:true}).check();
  await page.getByLabel('Arquivo do extrato').setInputFiles(arquivo);
  await expect(page.getByRole('alert').filter({hasText:'fatura de cartão'})).toContainText('fatura de cartão');
  expect((await conta.db.from('importacoes').select('id')).data).toHaveLength(0);
- await page.getByLabel('O que você quer importar?').selectOption('fatura');
+ await page.getByRole('radio',{name:'Fatura do cartão',exact:true}).check();
  await page.getByLabel('Cartão da fatura').selectOption(id);await page.getByLabel('Mês da fatura').fill('2026-09');
  await page.getByLabel(/Arquivo da fatura/).setInputFiles(arquivo);
  await expect(page.getByRole('heading',{name:/Confira a fatura/})).toBeVisible();
@@ -510,7 +513,7 @@ test('Itaú duas colunas: pagamento, moeda, IOF, futuras e competência sem mist
  expect(movimentos.error).toBeNull();expect(movimentos.data).toHaveLength(4);
  expect(movimentos.data?.every(m=>m.data_compra==='2026-09-01')).toBe(true);
  expect(movimentos.data?.reduce((s,m)=>s+m.valor_total,0)).toBe(20802);
- await page.goto('/dashboard?mes=2026-09');await expect(page.getByRole('heading',{name:'Dashboard'})).toBeVisible();
+ await page.goto('/dashboard?mes=2026-09');await expect(page.getByRole('heading',{level:1,name:'Início'})).toBeVisible();
  await page.goto('/analise?mes=2026-09');await expect(page.getByRole('heading',{name:'Análise',exact:true})).toBeVisible();
  await expect(page.getByRole('link',{name:'Mês anterior'})).toHaveAttribute('href','/analise?mes=2026-08');
  expect(erros).toEqual([]);
@@ -522,7 +525,7 @@ test('fatura Itaú PDF: revisão, parcelas futuras, assinatura e mês seguinte s
  const cartao=await conta.db.rpc('criar_cartao',{p_nome:'Itaú teste',p_limite_total:100000,p_dia_fechamento:25,p_dia_vencimento:10});
  expect(cartao.error).toBeNull();const id=(cartao.data as {cartao_id:string}).cartao_id;
  const pdf=pdfFicticio(['ITAU - FATURA FICTICIA','05/10 LOJA MOVEIS 03/10 100,00','06/10 NETFLIX.COM 39,90','07/10 MERCADO 25,00','Total desta fatura 164,90']);
- await page.goto('/importar');await page.getByLabel('O que você quer importar?').selectOption('fatura');
+ await page.goto('/importar');await page.getByRole('radio',{name:'Fatura do cartão',exact:true}).check();
  await page.getByLabel('Cartão da fatura').selectOption(id);await page.getByLabel('Mês da fatura').fill('2026-10');
  await page.getByLabel(/Arquivo da fatura/).setInputFiles({name:'itau-ficticio.pdf',mimeType:'application/pdf',buffer:pdf});
  await expect(page.getByRole('heading',{name:/Confira a fatura/})).toBeVisible();
@@ -545,7 +548,7 @@ test('fatura Itaú PDF: revisão, parcelas futuras, assinatura e mês seguinte s
  const efetivas=await conta.db.from('parcelas').select('valor');expect(efetivas.data?.reduce((s,l)=>s+l.valor,0)).toBe(16490);
  expect((await conta.db.from('recorrencias').select('id').eq('finalidade','ASSINATURA')).data).toHaveLength(1);
  expect((await conta.db.from('vw_previsoes_parcelamento').select('*')).data).toHaveLength(7);
- await page.reload();await page.getByLabel('O que você quer importar?').selectOption('fatura');
+ await page.reload();await page.getByRole('radio',{name:'Fatura do cartão',exact:true}).check();
  await page.getByLabel('Cartão da fatura').selectOption(id);await page.getByLabel('Mês da fatura').fill('2026-10');
  await page.getByLabel(/Arquivo da fatura/).setInputFiles({name:'itau-ficticio.pdf',mimeType:'application/pdf',buffer:pdf});
  await expect(page.getByRole('heading',{name:/Confira a fatura/})).toBeVisible();
@@ -625,6 +628,7 @@ test("central de assinaturas persiste contrato e status sem duplicar despesas", 
 
 test("cria, edita e exporta transação com persistência real", async ({ page, conta }) => {
   await page.goto("/transacoes");
+  await page.getByRole("button", { name: "Novo lançamento", exact: true }).click();
   const form = page.locator("form").filter({ has: page.getByRole("heading", { name: "Nova transação" }) });
   await form.getByLabel("Descrição", { exact: true }).fill("Compra da jornada");
   await form.getByLabel("Valor (R$)", { exact: true }).fill("100,00");
@@ -655,7 +659,7 @@ test("importa pagamento, concilia fatura uma vez e estorna pela tela", async ({ 
   expect(fatura.error).toBeNull();
   const carteiraAntes = await conta.db.from("vw_carteira").select("saldo_caixa").single();
   await page.goto("/importar");
-  await page.getByLabel('O que você quer importar?').selectOption('extrato');
+  await page.getByRole('radio',{name:'Outra planilha',exact:true}).check();
   await page.getByLabel("Banco / formato").selectOption("generico");
   await page.getByLabel("Arquivo do extrato").setInputFiles({ name: "extrato-jornada.csv", mimeType: "text/csv", buffer: Buffer.from(`data;descricao;valor\n${fatura.data!.data_vencimento};FATURA PAGA ITAU UNICLAS;-100,00\n`) });
   await page.getByRole("button", { name: "Importar 1 transação(ões)", exact: true }).click();
@@ -699,6 +703,7 @@ test("histórico de faturas alcança a página anterior", async ({ page, conta }
 });
 
 test("recupera senha com e-mail capturado localmente e recusa link reutilizado", async ({ page, request, conta }) => {
+  await page.getByLabel("Minha conta", { exact: true }).click();
   await page.getByRole("button", { name: "Sair", exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.getByRole("link", { name: "Esqueci minha senha" }).click();
@@ -744,9 +749,7 @@ test("relatórios e CSV incluem mais de mil transações sem truncamento", async
   if (!/^[0-9a-f-]{36}$/.test(uid)) throw new Error("ID de fixture inválido.");
   // Massa gerada pelas mesmas RPCs, sob role authenticated, dentro do container
   // local. A leitura exercitada pela tela continua pela API com teto de 1.000.
-  const bancoLocal = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).port === '25321'
-    ? 'supabase_db_financeiro-receitas-20' : 'supabase_db_financeiro-web';
-  execFileSync("docker", ["exec", "-i", bancoLocal, "psql", "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-q"], {
+  execFileSync("docker", ["exec", "-i", BANCO_LOCAL, "psql", "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-q"], {
     input: `begin; select set_config('request.jwt.claims','{"sub":"${uid}"}',true); set local role authenticated;
       select public.processar_transacao_completa('VOLUME ' || n,100,'DESPESA','PIX',null,'${hojeSaoPaulo()}',1) from generate_series(1,1203) n; commit;`,
     stdio: ["pipe", "pipe", "pipe"], timeout: 30000,
@@ -790,4 +793,82 @@ test("edita cadastros nas quatro telas e mantém o saldo da meta", async ({ page
     await expect(resultado.getByText(valor, { exact: true })).toBeVisible();
   }
   expect((await conta.db.from("cofrinhos").select("saldo_atual").eq("id", cofreId).single()).data?.saldo_atual).toBe(500);
+});
+
+const TELAS:[string,string|null][]=[['/dashboard','Início'],['/transacoes','Lançamentos'],['/assinaturas','Lançamentos'],['/categorias','Lançamentos'],['/contas','Contas'],['/cartoes','Contas'],['/faturas','Contas'],['/para-onde-foi','Para onde foi'],['/analise','Para onde foi'],['/planejamento','Planejar'],['/orcamentos','Planejar'],['/cofrinhos','Planejar'],['/importar',null]];
+
+test('novo visual: 13 endereços, área marcada, larguras, temas e barra sem cobrir conteúdo',async({page,conta},testInfo)=>{
+ test.skip(testInfo.project.name!=='desktop-1440','A jornada percorre todas as larguras.');test.setTimeout(420_000);
+ expect((await conta.db.rpc('criar_cartao',{p_nome:'Cartão com um nome bastante comprido para caber',p_limite_total:100000,p_dia_fechamento:1,p_dia_vencimento:8})).error).toBeNull();
+ expect((await conta.db.rpc('criar_conta_bancaria',{p_nome:'Conta com um nome bastante comprido para caber no celular',p_saldo_inicial:0,p_data_inicial:'2026-09-01'})).error).toBeNull();
+ const erros:string[]=[];page.on('pageerror',e=>erros.push(e.message));page.on('console',m=>{if(m.type()==='error')erros.push(m.text());});
+ for(const [rota,area] of TELAS){
+  await page.setViewportSize({width:1280,height:900});await page.goto(rota);await expect(page).toHaveURL(new RegExp(rota+'$'));
+  await expect(page.getByRole('heading',{level:1})).toHaveCount(1);
+  const areas=page.getByRole('navigation',{name:'Áreas'});await expect(areas).toHaveCount(1);await expect(areas.getByRole('link')).toHaveCount(5);
+  await expect(areas.locator('[aria-current]')).toHaveCount(area?1:0);if(area)await expect(areas.locator('[aria-current]')).toHaveText(area);
+  if(area&&area!=='Início')await expect(page.getByRole('navigation',{name:'Telas de '+area}).locator('[aria-current=page]')).toHaveAttribute('href',rota);
+  for(const largura of [320,375,768,1024,1280,1440]){
+   await page.setViewportSize({width:largura,height:largura===375?812:900});await expect(areas).toHaveCount(1);
+   const cabecalho=await page.evaluate(()=>{const h=document.querySelector('header.cabecalho-atelie')!.firstElementChild!.getBoundingClientRect();return h.height;});expect(cabecalho,`${rota} ${largura}: cabeçalho em uma linha`).toBeLessThan(76);
+   if(largura<1024){
+    await expect(page.getByText('Ctrl K',{exact:true})).toBeHidden();
+    const sobra=await page.evaluate(()=>{window.scrollTo(0,document.documentElement.scrollHeight);const barra=[...document.querySelectorAll('nav[aria-label="Áreas"]')].find(n=>n.getBoundingClientRect().height>0)!.getBoundingClientRect();return {topo:barra.top,fim:document.querySelector('main')!.lastElementChild!.getBoundingClientRect().bottom,baixo:Math.round(window.innerHeight-barra.bottom)};});
+    expect(sobra.fim,`${rota} ${largura}: conteúdo atrás da barra`).toBeLessThanOrEqual(sobra.topo+1);expect(sobra.baixo).toBe(0);await page.evaluate(()=>window.scrollTo(0,0));
+   }
+   for(const tema of ['claro','escuro']){
+    await page.evaluate(t=>{if(t==='claro')document.documentElement.setAttribute('data-tema','claro');else document.documentElement.removeAttribute('data-tema');},tema);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),`${rota} ${largura}: rolagem lateral`).toBe(true);
+    if([375,1280].includes(largura)){await page.waitForTimeout(300);const a11y=await new AxeBuilder({page}).analyze();expect(a11y.violations.map(v=>`${rota} ${largura} ${tema} ${v.id} ${v.nodes.map(n=>n.target).join(' ')}`)).toEqual([]);}
+   }
+  }
+ }
+ expect(erros).toEqual([]);
+});
+
+test('novo visual: início mostra gasto, falta pagar e falta conferir iguais às outras telas',async({page,conta})=>{
+ test.setTimeout(120_000);
+ const hoje=hojeSaoPaulo();const mes=(n:number)=>{const [a,m]=hoje.slice(0,7).split('-').map(Number);return new Date(Date.UTC(a,m-1-n,1)).toISOString().slice(0,7);};
+ const dia=(n:number)=>new Date(Date.parse(hoje)+n*86400000).toISOString().slice(0,10);
+ const fimDoMes=new Date(Date.UTC(Number(hoje.slice(0,4)),Number(hoje.slice(5,7)),0)).toISOString().slice(0,10);
+ expect((await conta.db.rpc('processar_transacao_completa',{p_descricao:'Mercado do mês passado',p_valor_total:12345,p_tipo:'DESPESA',p_forma_pagamento:'DEBITO',p_data_compra:mes(1)+'-05'})).error).toBeNull();
+ // Mais de oito contas: o total antigo parava na oitava.
+ for(let i=0;i<10;i++)expect((await conta.db.rpc('criar_boleto',{p_descricao:'Conta vencida '+i,p_valor:1000+i,p_data_vencimento:dia(-3)})).error).toBeNull();
+ expect((await conta.db.rpc('criar_boleto',{p_descricao:'Vence no fim do mês',p_valor:5000,p_data_vencimento:fimDoMes})).error).toBeNull();
+ expect((await conta.db.rpc('criar_boleto',{p_descricao:'Vence depois',p_valor:70000,p_data_vencimento:mes(-2)+'-10'})).error).toBeNull();
+ await page.setViewportSize({width:375,height:812});await page.goto('/dashboard');
+ const cartao=(nome:string)=>page.getByRole('region',{name:nome,exact:true});
+ await expect(cartao('Falta pagar')).toContainText('R$ 150,45');await expect(page.getByRole('region',{name:'Contas a pagar',exact:true}).getByText('Vence no fim do mês',{exact:true})).toBeVisible();await expect(page.getByRole('region',{name:'Contas a pagar',exact:true}).getByText('Vence depois',{exact:true})).toHaveCount(0);
+ const topoBarra=await page.evaluate(()=>[...document.querySelectorAll('nav[aria-label="Áreas"]')].find(n=>n.getBoundingClientRect().height>0)!.getBoundingClientRect().top);
+ for(const nome of ['Você gastou','Falta pagar','Falta conferir']){const c=(await cartao(nome).boundingBox())!;expect(c.y,nome).toBeGreaterThanOrEqual(0);expect(c.y+c.height,nome).toBeLessThanOrEqual(topoBarra);}
+ await expect(cartao('Falta conferir')).toContainText(/\d+ (item|itens)/);
+ const pendencia=(await cartao('Falta conferir').locator('p').last().innerText()).replace(/^[^:]+: /,'');
+ await page.screenshot({path:test.info().outputPath('inicio-375.png')});
+ await page.goto('/dashboard?mes='+mes(1));await expect(cartao('Você gastou')).toContainText('R$ 123,45');
+ await page.goto('/para-onde-foi');await expect(page.getByRole('region',{name:'Total por mês'})).toContainText('R$ 123,45');
+ // A pendência do cartão é a mesma que Para onde foi lista naquele mês.
+ const faltas=page.getByRole('region',{name:'Total por mês'}).locator('details').last();await faltas.locator('summary').click();await expect(faltas.getByRole('listitem').filter({hasText:pendencia})).toHaveCount(1);
+ await page.goto('/planejamento');await expect(page.locator('.letreiro')).toHaveCount(1);
+});
+
+test('novo visual: extrato do banco cadastra a conta ali, termina na conferência e não cria gasto',async({page,conta})=>{
+ await page.goto('/dashboard');await page.getByRole('link',{name:'Enviar arquivo',exact:true}).click();await expect(page).toHaveURL(/\/importar$/);
+ await page.getByRole('radio',{name:'Outra planilha',exact:true}).check();await expect(page.getByText(/cria lançamentos/i).first()).toBeVisible();
+ await page.getByRole('radio',{name:'Extrato do banco',exact:true}).check();
+ await expect(page.getByLabel('Data de início')).toHaveValue('');
+ await page.getByLabel('Nome da conta').fill('Conta do envio');await page.getByLabel('Data de início').fill('2026-08-31');await page.getByRole('button',{name:'Cadastrar conta',exact:true}).click();
+ await page.locator('input[type=file]').setInputFiles({name:'extrato.csv',mimeType:'text/csv',buffer:Buffer.from('Data;Descrição;Valor\n31/08/2026;ANTERIOR;-1,00\n03/09/2026;PADARIA DO ENVIO;-12,34\n04/09/2026;FEIRA DO ENVIO;-10,00','utf8')});
+ await expect(page).toHaveURL(/\/contas\?conta=[0-9a-f-]+&mes=2026-09$/);await expect(page.getByLabel('Mês da conferência')).toHaveValue('2026-09');
+ await expect(page.getByRole('region',{name:'Movimentação PADARIA DO ENVIO'})).toBeVisible();
+ expect((await conta.db.from('transacoes_origem').select('id')).data).toEqual([]);expect((await conta.db.from('importacoes').select('id')).data).toEqual([]);
+});
+
+test('novo visual: novo lançamento abre com foco, fecha com Esc e guarda o que foi digitado',async({page,conta})=>{
+ await page.goto('/transacoes');const botao=page.getByRole('button',{name:'Novo lançamento',exact:true});const form=page.getByRole('form',{name:'Nova transação',exact:true});
+ await expect(form).toBeHidden();await botao.focus();await page.keyboard.press('Enter');
+ await expect(form.getByRole('combobox',{name:'Tipo',exact:true})).toBeFocused();
+ await form.getByLabel('Descrição',{exact:true}).fill('Rascunho');await page.keyboard.press('Escape');
+ await expect(form).toBeHidden();await expect(botao).toBeFocused();await page.keyboard.press('Enter');
+ await expect(form.getByLabel('Descrição',{exact:true})).toHaveValue('Rascunho');
+ expect((await conta.db.from('transacoes_origem').select('id')).data).toEqual([]);
 });
