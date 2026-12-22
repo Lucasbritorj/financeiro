@@ -29,8 +29,8 @@ import {
 const ESPERADO = {
   tabelas: 26,
   /** DECLARAÇÕES, não nomes: vw_carteira é redefinida três vezes. */
-  views: 12,
-  viewsDistintas: 8,
+  views: 13,
+  viewsDistintas: 9,
   policies: 36,
   rls: 26,
 } as const;
