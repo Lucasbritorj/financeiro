@@ -53,17 +53,19 @@ export default function FechamentoMensal({
           <dt className="text-xs uppercase tracking-widest" style={{ color: "var(--grafite)" }}>Orçamento total</dt>
           <dd className="numero-soberano mt-1 text-lg">{fechamento.diferencaOrcamento == null ? "Defina nas categorias" : formatarCentavos(fechamento.orcamentoTotal)}</dd>
           {fechamento.diferencaOrcamento != null && (
-            <p className="mt-1 text-sm" style={{ color: dentroDoOrcamento ? "var(--verde)" : "var(--telha)" }}>
+            <dd className="mt-1 text-sm" style={{ color: dentroDoOrcamento ? "var(--verde)" : "var(--telha)" }}>
               {dentroDoOrcamento ? `${formatarCentavos(fechamento.diferencaOrcamento)} disponíveis` : `${formatarCentavos(-fechamento.diferencaOrcamento)} acima da projeção`}
-            </p>
+            </dd>
           )}
         </div>
         <div>
           <dt className="text-xs uppercase tracking-widest" style={{ color: "var(--grafite)" }}>Metas · cofrinhos</dt>
           <dd className="numero-soberano mt-1 text-lg">{fechamento.quantidadeMetas === 0 ? "Nenhuma meta" : `${formatarCentavos(fechamento.saldoMetas)} de ${formatarCentavos(fechamento.alvoMetas)}`}</dd>
-          <Link href="/cofrinhos" className="mt-1 inline-block text-sm hover:underline" style={{ color: "var(--ouro)" }}>
-            {fechamento.quantidadeMetas === 0 ? "Criar cofrinho" : "Acompanhar aportes"}
-          </Link>
+          <dd className="mt-1 text-sm">
+            <Link href="/cofrinhos" className="hover:underline" style={{ color: "var(--ouro)" }}>
+              {fechamento.quantidadeMetas === 0 ? "Criar cofrinho" : "Acompanhar aportes"}
+            </Link>
+          </dd>
         </div>
       </dl>
       <Link href="/categorias" className="mt-5 inline-block text-sm hover:underline" style={{ color: "var(--ouro)" }}>

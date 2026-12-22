@@ -36,7 +36,7 @@ export default async function LetreiroBcb() {
   const duracao = `${(indicadores.length + (falhas.length ? 1 : 0)) * 5}s`;
 
   return (
-    <div className="letreiro" aria-label="Indicadores econômicos do Banco Central">
+    <div className="letreiro" role="region" tabIndex={0} aria-label="Indicadores econômicos do Banco Central">
       <div className="letreiro-trilho" style={{ animationDuration: duracao }}>
         {itens(false)}
         {itens(true)}
