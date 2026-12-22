@@ -1,4 +1,18 @@
-# Obra atual — Correções da auditoria de segurança
+# Obra atual — Para onde foi: gasto sem repetição e cortes em reais
+Spec: docs/specs/para-onde-foi.md.
+- [ ] CA1: linha compatível não vira segundo gasto.
+- [ ] CA2: desfazer e registrar de novo recusa; vincular funciona.
+- [ ] CA3: fechamento recusa lançamento sem conta, mesmo com saldo igual.
+- [ ] CA4: dinheiro vivo não trava.
+- [ ] CA5: conferência lista lançamentos sem conta e esconde "Registrar nova" com candidato.
+- [ ] CA6: isolamento por titular.
+- [ ] CA7: três meses por categoria e lugar, soma igual ao Dashboard.
+- [ ] CA8: até três cortes em reais, sem repetir despesa.
+- [ ] CA9: selo conferido ou parcial, e prévia.
+- [ ] CA10: total sem categoria com atalho.
+- [ ] Fase 5: suítes, segurança, revisão independente e commits locais.
+
+# Histórico publicado — Correções da auditoria de segurança
 Spec: docs/specs/correcoes-auditoria-seguranca.md.
 - [x] CA1: checkout atual e trabalho antigo preservados; CSP/XLSX mantidos.
 - [ ] CA2: dependências sem avisos correspondentes e verificações preservadas.

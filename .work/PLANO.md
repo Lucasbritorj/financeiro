@@ -1,4 +1,13 @@
-# Obra atual — Correções da auditoria de segurança
+# Obra atual — Para onde foi: gasto sem repetição e cortes em reais
+Spec: docs/specs/para-onde-foi.md. Plano aprovado por Lucas em 21/12/2026 ("Pode executar"). Branch feat/para-onde-foi. Sem push, migração remota ou publicação nesta obra.
+1. Teste SQL vermelho do gasto dobrado (supabase/tests/verificacao_gasto_sem_repeticao.sql) e data vencida em verificacao_assistente.sql. Verificar: bash tests/sql/run_local.sh pelo Git Bash.
+2. Migração 20261221210000 (visão e travas de NOVA e fechamento) e conferência (revisao-conciliacao.tsx, conciliacao-bancaria.ts).
+3. Cálculo de destinos e cortes: src/lib/para-onde-foi.ts com testes de unidade.
+4. Tela /para-onde-foi, menu e comando; componentes, navegador em seis larguras, dois temas e axe.
+5. Suítes, segurança, revisão independente e commits locais.
+Próxima obra: leitura por IA. Fora: investimentos e venda do serviço.
+
+# Histórico publicado — Correções da auditoria de segurança
 Spec: docs/specs/correcoes-auditoria-seguranca.md. Plano aprovado em21/10/2026.
 Estado: duas migrações instaladas, configuração privada e TLS conferidos, aplicação publicada e verificada remotamente; dados anteriores preservados. Backup automático local instalado e executado. CA2 (3 dependências dev sem versão corrigida) e CA9/Fase4 (Hostinger e alertas) permanecem pendentes. Procedimento e limites em docs/seguranca-operacao.md.
 1. Inventário/compatibilidade: preservar worktree antigo, confirmar docs Next e testes, atualizar dependências vulneráveis com consulta atual.
