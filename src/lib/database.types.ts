@@ -600,7 +600,7 @@ export type Database = {
       vw_parcelas_planejamento: {Row:{id:string;user_id:string;cartao_id:string;competencia:string;valor:number};Relationships:[]};
       vw_cobrancas_assinaturas: {Row:{id:string;user_id:string;cartao_id:string;competencia:string;valor:number;assinatura_id:string;data:string};Relationships:[]};
       vw_movimentos_competencia: {Row:{id:string;user_id:string;descricao:string;valor_total:number;tipo:string;data_compra:string;natureza:'CONSUMO'|'LIQUIDACAO_FATURA';categorias:Json|null};Relationships:[]};
-      vw_lancamentos_sem_conta: {Row:{id:string;user_id:string;descricao:string;valor_total:number;tipo:string;natureza:string;forma_pagamento:string;data:string;competencia:string;em_aberto:boolean};Relationships:[]};
+      vw_lancamentos_sem_conta: {Row:{id:string;user_id:string;descricao:string;valor_total:number;tipo:string;natureza:string;forma_pagamento:string;data:string;competencia:string;em_aberto:boolean;vencimento:string|null};Relationships:[]};
       vw_previsoes_parcelamento: {Row:{id:string;user_id:string;plano_id:string;cartao_id:string;descricao:string;numero:number;competencia:string;valor:number};Relationships:[]};
       vw_faturas_consolidadas: {
         Row: {

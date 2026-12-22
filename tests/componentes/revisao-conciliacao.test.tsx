@@ -14,7 +14,8 @@ test("CA5: a tela mostra o motivo do banco e só oferece registrar nova quando e
   expect(screen.getByRole("option", { name: "Registrar nova despesa" })).toBeInTheDocument();
   rerender(<RevisaoConciliacao detalhe={detalhe({ linhas: [{ ...linha, motivo_sem_nova: "Há boleto em aberto com este valor." }] })} atualizar={vi.fn()} />);
   expect(screen.queryByRole("option", { name: "Registrar nova despesa" })).toBeNull();
-  expect(screen.getByText("Há boleto em aberto com este valor.")).toBeVisible();
+  expect(screen.getByText(/Há boleto em aberto com este valor\./)).toBeVisible();
+  expect(screen.getByText(/outro gasto de igual valor/)).toBeVisible();
 });
 
 test("CA5: lançamento de mês anterior aparece com a data e o excedente é avisado", () => {

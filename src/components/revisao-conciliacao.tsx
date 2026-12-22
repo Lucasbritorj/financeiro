@@ -4,13 +4,13 @@ import Link from 'next/link';
 import {createClient} from '@/lib/supabase/client';
 import {mensagemDeErro} from '@/lib/erros';
 import {formatarCentavos} from '@/lib/money';
-import {candidatosParaLinha,type LinhaBancaria,type DetalheConta} from '@/lib/conciliacao-bancaria';
+import {candidatosParaLinha,dataCompativel,type LinhaBancaria,type DetalheConta} from '@/lib/conciliacao-bancaria';
 
 function Linha({linha,detalhe,atualizar}:{linha:LinhaBancaria;detalhe:DetalheConta;atualizar:()=>void}) {
  const [escolha,setEscolha]=useState('');const [erro,setErro]=useState('');const [pendente,setPendente]=useState(false);
  const finalizada=linha.movimento_id!==null||linha.ignorada;
  const candidatos=candidatosParaLinha(linha,detalhe.candidatos);const motivo=linha.motivo_sem_nova;
- const faturas=(detalhe.faturas??[]).filter(f=>linha.valor===-f.valor&&Math.abs(Date.parse(f.data)-Date.parse(linha.data))<=3*86400000);
+ const faturas=(detalhe.faturas??[]).filter(f=>linha.valor===-f.valor&&dataCompativel(linha,f.data,f.data_vencimento));
  const transferencias=detalhe.movimentos.filter(m=>m.transferencia_id&&m.valor===linha.valor&&Math.abs(Date.parse(m.data)-Date.parse(linha.data))<=3*86400000&&!detalhe.linhas.some(l=>l.movimento_id===m.id));
  async function executar(desfazer=false) {
   setErro('');setPendente(true);
@@ -24,7 +24,7 @@ function Linha({linha,detalhe,atualizar}:{linha:LinhaBancaria;detalhe:DetalheCon
   <div className="flex flex-wrap justify-between gap-2"><p className="min-w-0 break-words font-medium">{linha.descricao}</p><span className="numero-soberano shrink-0">{formatarCentavos(linha.valor)}</span></div>
   <p className="mt-2 text-sm">{linha.data.split('-').reverse().join('/')} · {linha.ignorada?'Ignorada na revisão':linha.movimento_id?'Conciliada':'A conferir'}</p>
   {linha.ambigua&&!finalizada&&<p className="mt-2 text-sm" style={{color:'var(--ouro)'}}>Existe outra linha com a mesma data, valor e descrição. Confira se é outra compra ou uma repetição de arquivo.</p>}
-  {finalizada?<button className="botao-fantasma mt-3" disabled={pendente} onClick={()=>void executar(true)}>Desfazer conferência</button>:<div className="mt-3 grid gap-3"><label className="text-sm">Como tratar esta movimentação<select className="campo-soberano" value={escolha} onChange={e=>setEscolha(e.target.value)}><option value="">Escolha após conferir</option>{candidatos.map(t=><option key={t.id} value={'VINCULAR:'+t.id}>Vincular: {t.descricao} · {t.data_compra}{t.natureza==='LIQUIDACAO_FATURA'?' · quitação de fatura':''}</option>)}{faturas.map(f=><option key={f.id} value={'FATURA:'+f.id}>Quitação: {f.descricao} · {f.data}</option>)}{transferencias.map(t=><option key={t.id} value={'TRANSFERENCIA:'+t.id}>Transferência própria: {t.descricao}</option>)}{!motivo&&<option value="NOVA">Registrar nova {linha.valor<0?'despesa':'receita'}</option>}<option value="IGNORAR">Ignorar: confirme que não deve entrar nesta conferência</option></select></label>{motivo&&<p className="text-sm">{motivo}</p>}<button className="botao-fantasma justify-self-start" disabled={!escolha||pendente} onClick={()=>void executar()}>{pendente?'Conferindo…':'Confirmar tratamento'}</button></div>}
+  {finalizada?<button className="botao-fantasma mt-3" disabled={pendente} onClick={()=>void executar(true)}>Desfazer conferência</button>:<div className="mt-3 grid gap-3"><label className="text-sm">Como tratar esta movimentação<select className="campo-soberano" value={escolha} onChange={e=>setEscolha(e.target.value)}><option value="">Escolha após conferir</option>{candidatos.map(t=><option key={t.id} value={'VINCULAR:'+t.id}>Vincular: {t.descricao} · {t.data_compra}{t.natureza==='LIQUIDACAO_FATURA'?' · quitação de fatura':''}</option>)}{faturas.map(f=><option key={f.id} value={'FATURA:'+f.id}>Quitação: {f.descricao} · {f.data}</option>)}{transferencias.map(t=><option key={t.id} value={'TRANSFERENCIA:'+t.id}>Transferência própria: {t.descricao}</option>)}{!motivo&&<option value="NOVA">Registrar nova {linha.valor<0?'despesa':'receita'}</option>}<option value="IGNORAR">Ignorar: confirme que não deve entrar nesta conferência</option></select></label>{motivo&&<p className="text-sm">{motivo} Se for mesmo outro gasto de igual valor, lance em <Link className="underline" href="/transacoes">Transações</Link> e volte para vincular. Boleto ou fatura marcados em outro dia ficam com a data do banco.</p>}<button className="botao-fantasma justify-self-start" disabled={!escolha||pendente} onClick={()=>void executar()}>{pendente?'Conferindo…':'Confirmar tratamento'}</button></div>}
   {erro&&<p role="alert" className="mt-3 text-sm">{erro}</p>}
  </section>;
 }

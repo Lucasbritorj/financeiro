@@ -302,6 +302,21 @@ test('contas: gasto lançado à mão não é registrado de novo e lançamento so
  const gastos=await conta.db.from('vw_movimentos_competencia').select('valor_total');expect(gastos.data!.reduce((s,t)=>s+t.valor_total,0)).toBe(1734);
 });
 
+test('contas: boleto pago pelo botão em outro dia vincula ao extrato e fica com a data do banco',async({page,conta})=>{
+ expect((await conta.db.rpc('criar_conta_bancaria',{p_nome:'Conta do boleto',p_saldo_inicial:10000,p_data_inicial:'2026-09-01'})).error).toBeNull();
+ const b=await conta.db.rpc('criar_boleto',{p_descricao:'Escola teste',p_valor:8500,p_data_vencimento:'2026-09-10'});expect(b.error).toBeNull();
+ const id=(b.data as {transacao_id:string}).transacao_id;
+ await page.goto('/faturas');await page.getByRole('button',{name:'Pagar',exact:true}).click();
+ await page.getByRole('dialog').getByRole('button',{name:'Pagar',exact:true}).click();await expect(page.getByText('Boleto pago.')).toBeVisible();
+ await page.goto('/contas');await page.getByLabel('Mês da conferência').fill('2026-09');
+ await page.getByLabel('Arquivo para a conta selecionada').setInputFiles({name:'extrato.csv',mimeType:'text/csv',buffer:Buffer.from('Data;Descrição;Valor\n10/09/2026;PAGTO ESCOLA;-85,00','utf8')});
+ const linha=page.getByRole('region',{name:'Movimentação PAGTO ESCOLA'});const tratar=linha.getByLabel('Como tratar esta movimentação');
+ await expect(linha).toContainText('outro gasto de igual valor');await expect(tratar.locator('option[value=NOVA]')).toHaveCount(0);
+ await tratar.selectOption('VINCULAR:'+id);await linha.getByRole('button',{name:'Confirmar tratamento'}).click();await expect(linha).toContainText('Conciliada');
+ const pago=await conta.db.from('parcelas').select('data_pagamento').eq('transacao_id',id).single();expect(pago.data!.data_pagamento!.slice(0,10)).toBe('2026-09-10');
+ const gastos=await conta.db.from('vw_movimentos_competencia').select('valor_total');expect(gastos.data!.reduce((s,t)=>s+t.valor_total,0)).toBe(8500);
+});
+
 test('para onde foi: soma igual ao Dashboard, cortes em reais, selo e telas',async({page,conta})=>{
  test.setTimeout(180_000);
  const erros:string[]=[];page.on('pageerror',e=>erros.push(e.message));page.on('console',m=>{if(m.type()==='error')erros.push(m.text());});

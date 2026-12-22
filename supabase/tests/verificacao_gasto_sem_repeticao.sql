@@ -127,6 +127,51 @@ begin
  if has_function_privilege('authenticated','public.fn_motivo_sem_nova(uuid,uuid,text,bigint,date)','execute') or has_function_privilege('anon','public.fn_motivo_sem_nova(uuid,uuid,text,bigint,date)','execute') then raise exception 'função interna exposta';end if;
  raise notice 'OK: 11/11 asserts boleto em aberto, fatura, estorno, transferência, lista e selo';
 end $$;
+-- Quitar pela tela grava a data de hoje; o extrato é a prova da data certa.
+do $$
+declare u uuid:='00000000-0000-0000-0000-0000000000f4';a uuid;c uuid;t uuid;l uuid;f uuid;r jsonb;falhas text:='';total bigint;
+begin
+ insert into auth.users(id) values(u);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',u)::text,true);
+ a:=(public.criar_conta_bancaria('Conta A',1000000,'2026-10-01')->>'id')::uuid;
+ t:=(public.criar_boleto('Escola',85000,'2026-10-20','2026-10-01',null)->>'transacao_id')::uuid;
+ insert into public.cartoes_credito(user_id,nome,limite_total,dia_fechamento,dia_vencimento) values(u,'Cartão',1000000,20,28) returning id into c;
+ perform public.processar_transacao_completa('Compra grande',500000,'DESPESA','CREDITO',c,'2026-10-05',1);
+ select id into f from public.faturas where user_id=u;
+ perform public.importar_extrato_conta(a,'OFX','[{"data":"2026-10-20","valor":-85000,"descricao":"PAGTO ESCOLA","id_externo":"H1"},{"data":"2026-10-28","valor":-500000,"descricao":"DEB AUT ITAUCARD","id_externo":"H2"}]');
+ perform public.pagar_boleto(t);perform public.processar_pagamento_fatura(f);
+ r:=public.consultar_conta_bancaria(a,'2026-10-01','2026-10-31');
+
+ select id into l from public.linhas_extrato_conta where user_id=u and id_externo='H1';
+ begin perform public.conciliar_linha_conta(l,'NOVA');raise exception 'aceitou';exception when sqlstate 'FW409' then null;when raise_exception then falhas:=falhas||' [boleto quitado hoje dobrou]';end;
+ if not exists(select 1 from jsonb_array_elements(r->'candidatos') x where (x->>'id')::uuid=t) then falhas:=falhas||' [boleto fora das opções da linha]';end if;
+ begin perform public.conciliar_linha_conta(l,'VINCULAR',t);exception when sqlstate 'FW400' then falhas:=falhas||' [boleto quitado hoje não vincula]';end;
+
+ select id into l from public.linhas_extrato_conta where user_id=u and id_externo='H2';
+ if not exists(select 1 from jsonb_array_elements(r->'faturas') x where (x->>'id')::uuid=f) then falhas:=falhas||' [fatura fora das opções da linha]';end if;
+ begin perform public.conciliar_linha_conta(l,'FATURA',null,null,null,f);exception when sqlstate 'FW400' then falhas:=falhas||' [fatura quitada hoje não vincula]';end;
+ if falhas<>'' then raise exception 'CA1:%',falhas;end if;
+
+ if exists(select 1 from public.parcelas where user_id=u and (data_pagamento at time zone 'America/Sao_Paulo')::date not in('2026-10-20','2026-10-28')) then raise exception 'data do banco não corrigiu o pagamento';end if;
+ if (select count(*) from public.historico_conciliacao where user_id=u and detalhes?'pagamento_corrigido_de')<>2 then raise exception 'correção sem registro no histórico';end if;
+ perform public.fechar_conciliacao_conta(a,'2026-10-31',415000);
+ select sum(valor_total) into total from public.vw_movimentos_competencia where user_id=u and natureza='CONSUMO';
+ if total<>585000 then raise exception 'consumo dobrado: %',total;end if;
+
+ -- Pago com três meses de atraso e marcado só hoje: não dobra e vincula. Bem antes de vencer: não é ele.
+ t:=(public.criar_boleto('Luz',9900,'2026-08-10','2026-08-01',null)->>'transacao_id')::uuid;
+ perform public.importar_extrato_conta(a,'OFX','[{"data":"2026-11-10","valor":-9900,"descricao":"PAGTO LUZ","id_externo":"H3"},{"data":"2026-11-03","valor":-7700,"descricao":"LOJA","id_externo":"H4"}]');
+ select id into l from public.linhas_extrato_conta where user_id=u and id_externo='H3';
+ begin perform public.conciliar_linha_conta(l,'NOVA');raise exception 'boleto atrasado em aberto dobrou';exception when sqlstate 'FW409' then null;end;
+ perform public.pagar_boleto(t);
+ begin perform public.conciliar_linha_conta(l,'NOVA');raise exception 'boleto atrasado dobrou';exception when sqlstate 'FW409' then null;end;
+ perform public.conciliar_linha_conta(l,'VINCULAR',t);
+ t:=(public.criar_boleto('Curso',7700,'2026-12-20','2026-12-01',null)->>'transacao_id')::uuid;perform public.pagar_boleto(t);
+ select id into l from public.linhas_extrato_conta where user_id=u and id_externo='H4';
+ begin perform public.conciliar_linha_conta(l,'VINCULAR',t);raise exception 'vínculo distante aceito';exception when sqlstate 'FW400' then null;end;
+ perform public.conciliar_linha_conta(l,'NOVA');
+ raise notice 'OK: 14/14 asserts quitação pela tela, data do banco e fechamento';
+end $$;
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000f2"}',true);
 do $$ begin
