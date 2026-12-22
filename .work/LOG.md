@@ -7,6 +7,7 @@
 2026-12-22 Revisão rodada 1: segurança aprovado; padrões aprovado com ressalvas baixas; spec reprovado, com dez achados. Todos ganharam teste que falhava antes da correção.
 2026-12-22 Prova: estado final -> npm test 745/745; componentes 269/269; tsc 0; lint 0 erros, 44 avisos; SQL local 27/27 (banco sem mudança depois disso); Chromium 1440 e 320 com banco local 4/4; npm audit --omit=dev 0; gitleaks em src, tests, supabase e docs sem achados.
 2026-12-22 Revisão: aprovado — rodada 2, revisor independente no eixo da spec, "aprovado com ressalvas", sem achado alto. Os achados médios foram corrigidos e reconferidos por ele. A última regressão que ele apontou (compra "PAG *LOJA" saía da lista) foi corrigida com teste depois do parecer e não voltou ao revisor. Segurança e padrões não foram revisados de novo após as correções.
+2026-12-22 Autorização: Lucas autorizou enviar ao GitHub e abrir o PR, a revisão de segurança, a migração 20261222180000 no banco real com backup testado antes e a publicação.
 2026-12-22 Nota: a correção da média também muda a tela já publicada Para onde foi. Falta publicar: migração 20261222180000 só está no banco local.
 
 # Novo visual (branch feat/novo-visual)
