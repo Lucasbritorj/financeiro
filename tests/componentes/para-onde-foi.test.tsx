@@ -9,7 +9,7 @@ vi.mock("@/lib/supabase/server", () => ({
     from: (tabela: string) => {
       let cursor = false;
       const q: Record<string, unknown> = {};
-      for (const m of ["select", "gte", "lt", "is", "eq", "order", "limit"]) q[m] = () => q;
+      for (const m of ["select", "gte", "lt", "is", "eq", "or", "order", "limit"]) q[m] = () => q;
       q.gt = () => { cursor = true; return q; };
       q.abortSignal = async () => banco.erro === tabela ? { data: null, error: { message: "falha simulada" } } : { data: cursor ? [] : banco.tabelas[tabela] ?? [], error: null };
       return q;
@@ -42,15 +42,16 @@ test("CA7/CA8/CA9: totais, corte em reais e meses conferidos", async () => {
 test("CA9/CA10: lançamento sem conta gera prévia e sem categoria leva à classificação", async () => {
   banco.erro = null;
   banco.tabelas = { ...conferidas(), vw_lancamentos_sem_conta: [
-    { id: "s1", data: `${ultimo}-10`, valor_total: 5000, tipo: "DESPESA", forma_pagamento: "PIX" },
-    { id: "s2", data: `${ultimo}-11`, valor_total: 1234, tipo: "DESPESA", forma_pagamento: "DINHEIRO" }] };
+    { id: "s1", data: `${ultimo}-10`, competencia: `${ultimo}-10`, em_aberto: false, valor_total: 5000, tipo: "DESPESA", forma_pagamento: "PIX" },
+    { id: "s2", data: `${ultimo}-11`, competencia: `${ultimo}-11`, em_aberto: false, valor_total: 1234, tipo: "DESPESA", forma_pagamento: "DINHEIRO" }] };
   render(await Pagina());
   expect(screen.getAllByText("parcial")).toHaveLength(1);
   expect(screen.getByText(/Prévia: há mês parcial/)).toBeVisible();
   expect(screen.getByText(/12,34 foram lançados em dinheiro vivo/)).toBeVisible();
   const link = screen.getByRole("link", { name: "Classificar estes gastos" }).getAttribute("href")!;
   expect(link).toContain("categoria=sem");
-  expect(link).toContain(`de=${meses[0]}-01`);
+  expect(link).toContain(`ate=${ultimo}-`);
+  expect(link).not.toContain("de=");
 });
 
 test("sem dados orienta a importar; mês futuro volta ao último completo", async () => {

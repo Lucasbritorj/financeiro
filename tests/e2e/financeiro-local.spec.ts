@@ -288,6 +288,7 @@ test('contas: gasto lançado à mão não é registrado de novo e lançamento so
  const linha=page.getByRole('region',{name:'Movimentação MERCADO CENTRAL'});const tratar=linha.getByLabel('Como tratar esta movimentação');
  await expect(linha).toContainText('Já existe lançamento com este valor');await expect(tratar.locator('option[value=NOVA]')).toHaveCount(0);
  const soltos=page.getByRole('region',{name:'Lançamentos sem conta'});await expect(soltos.getByRole('listitem')).toHaveCount(2);
+ await page.getByLabel('Mês da conferência').fill('2026-10');await expect(soltos.getByRole('listitem')).toHaveCount(2);await page.getByLabel('Mês da conferência').fill('2026-09');
  await tratar.selectOption('VINCULAR:'+mercado);await linha.getByRole('button',{name:'Confirmar tratamento'}).click();await expect(linha).toContainText('Conciliada');
  const padaria=page.getByRole('region',{name:'Movimentação PADARIA'});await padaria.getByLabel('Como tratar esta movimentação').selectOption('NOVA');await padaria.getByRole('button',{name:'Confirmar tratamento'}).click();await expect(padaria).toContainText('Conciliada');
  await expect(soltos.getByRole('listitem')).toHaveCount(1);
@@ -295,7 +296,7 @@ test('contas: gasto lançado à mão não é registrado de novo e lançamento so
  await expect(page.getByText(/não estão em nenhuma conta/)).toBeVisible();
  await page.screenshot({path:test.info().outputPath('contas-sem-repeticao.png'),fullPage:true});
  expect((await conta.db.rpc('excluir_transacao',{p_transacao_id:solto})).error).toBeNull();
- await page.getByRole('button',{name:'Atualizar conferência'}).click();await expect(soltos).toContainText('Nenhum lançamento deste mês está fora das contas.');
+ await page.getByRole('button',{name:'Atualizar conferência'}).click();await expect(soltos).toContainText('Nenhum lançamento está fora das contas até o fim deste mês.');
  await page.getByLabel('Saldo final no banco em reais').fill('82,66');await page.getByRole('button',{name:'Conferir e fechar até esta data'}).click();
  await expect(page.getByText('Fechado até 2026-09-30.')).toBeVisible();
  const gastos=await conta.db.from('vw_movimentos_competencia').select('valor_total');expect(gastos.data!.reduce((s,t)=>s+t.valor_total,0)).toBe(1734);

@@ -41,9 +41,9 @@ import {
 // excluir_cartao: +3 statements, sem nome distinto novo.
 const ESPERADO = {
   // Central de assinaturas e três RPCs de edição da entrega de 16/10.
-  statements: 133,
+  statements: 134,
   definers: 116,
-  naoDefiners: 17,
+  naoDefiners: 18,
   definersDistintos: 75,
   /** Statements de definer com o search_path seguro. */
   comVazio: 115,

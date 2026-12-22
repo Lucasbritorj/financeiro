@@ -43,7 +43,7 @@ begin
 
  -- Boleto só conta depois de pago, na data do pagamento, e também não pode dobrar.
  t:=(public.criar_boleto('Boleto da escola',850,'2026-10-20','2026-09-01',null)->>'transacao_id')::uuid;
- if exists(select 1 from public.vw_lancamentos_sem_conta where user_id=u and id=t) then raise exception 'boleto em aberto listado';end if;
+ if not (select em_aberto from public.vw_lancamentos_sem_conta where user_id=u and id=t) then raise exception 'boleto em aberto sem marca';end if;
  perform public.pagar_boleto(t,'2026-10-20 23:30:00-03');
  if (select data from public.vw_lancamentos_sem_conta where user_id=u and id=t)<>'2026-10-20' then raise exception 'boleto pago fora da data de São Paulo';end if;
  perform public.importar_extrato_conta(a,'OFX','[{"data":"2026-10-20","valor":-850,"descricao":"PAGTO ESCOLA","id_externo":"X4"}]');
@@ -64,6 +64,68 @@ begin
 
  if has_table_privilege('anon','public.vw_lancamentos_sem_conta','select') or has_table_privilege('authenticated','public.vw_lancamentos_sem_conta','insert') then raise exception 'permissões da visão';end if;
  raise notice 'OK: 14/14 asserts gasto sem repetição, desfazer, boleto, fechamento, dinheiro vivo e isolamento';
+end $$;
+-- Achados da revisão: boleto em aberto, quitação de fatura, transferência e mês do bloqueio.
+do $$
+declare u uuid:='00000000-0000-0000-0000-0000000000f3';a uuid;b uuid;c uuid;t uuid;l uuid;f uuid;r jsonb;n int;falhas text:='';
+begin
+ insert into auth.users(id) values(u);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',u)::text,true);
+ a:=(public.criar_conta_bancaria('Conta A',1000000,'2026-09-01')->>'id')::uuid;
+ b:=(public.criar_conta_bancaria('Conta B',0,'2026-09-01')->>'id')::uuid;
+
+ -- CA1: boleto em aberto já conta como gasto na competência.
+ t:=(public.criar_boleto('Aluguel',85000,'2026-10-05','2026-09-01',null)->>'transacao_id')::uuid;
+ perform public.importar_extrato_conta(a,'OFX','[{"data":"2026-10-08","valor":-85000,"descricao":"PAGTO IMOBILIARIA","id_externo":"B1"}]');
+ select id into l from public.linhas_extrato_conta where user_id=u and id_externo='B1';
+ begin perform public.conciliar_linha_conta(l,'NOVA');falhas:=falhas||' [boleto em aberto dobrou]';exception when sqlstate 'FW409' then null;end;
+
+ -- CA1: quitação de fatura com texto que o banco inventou não vira gasto novo.
+ insert into public.cartoes_credito(user_id,nome,limite_total,dia_fechamento,dia_vencimento) values(u,'Cartão',1000000,20,28) returning id into c;
+ perform public.processar_transacao_completa('Compra grande',520000,'DESPESA','CREDITO',c,'2026-09-05',1);
+ perform public.processar_transacao_completa('Estorno parcial',20000,'RECEITA','CREDITO',c,'2026-09-06',1);
+ select id into f from public.faturas where user_id=u;
+ perform public.importar_extrato_conta(a,'OFX','[{"data":"2026-09-28","valor":-500000,"descricao":"DEB AUT ITAUCARD","id_externo":"F1"}]');
+ select id into l from public.linhas_extrato_conta where user_id=u and id_externo='F1';
+ begin perform public.conciliar_linha_conta(l,'NOVA');falhas:=falhas||' [fatura em aberto dobrou]';exception when sqlstate 'FW409' then null;end;
+ update public.parcelas set status='PAGA',data_pagamento='2026-09-28 12:00:00-03' where fatura_id=f;update public.faturas set status='PAGA' where id=f;
+ begin perform public.conciliar_linha_conta(l,'NOVA');falhas:=falhas||' [fatura quitada dobrou]';exception when sqlstate 'FW409' then null;end;
+ -- Fatura com estorno vincula pelo valor cobrado, já descontado o crédito.
+ begin perform public.conciliar_linha_conta(l,'FATURA',null,null,null,f);exception when sqlstate 'FW400' or sqlstate 'FW409' then falhas:=falhas||' [fatura com estorno não vincula]';end;
+
+ -- CA1: transferência entre contas próprias não vira gasto.
+ perform public.transferir_entre_contas(a,b,30000,'2026-09-10',gen_random_uuid());
+ perform public.importar_extrato_conta(a,'OFX','[{"data":"2026-09-11","valor":-30000,"descricao":"PIX ENVIADO","id_externo":"T1"}]');
+ select id into l from public.linhas_extrato_conta where user_id=u and id_externo='T1';
+ begin perform public.conciliar_linha_conta(l,'NOVA');falhas:=falhas||' [transferência virou gasto]';exception when sqlstate 'FW409' then null;end;
+ r:=public.consultar_conta_bancaria(a,'2026-09-01','2026-09-30');
+ if falhas<>'' then raise exception 'CA1:%',falhas;end if;
+
+ -- CA5: a tela recebe do banco o mesmo motivo que a trava usa.
+ if (select x->>'motivo_sem_nova' from jsonb_array_elements(r->'linhas') x where x->>'id_externo'='T1') not like '%transferência%' then raise exception 'CA5: tela sem o motivo da trava: %',r->'linhas';end if;
+
+ -- Coincidência de valor tem saída: lançar à mão e vincular.
+ t:=(public.processar_transacao_completa('Presente',85000,'DESPESA','PIX',null,'2026-10-08',1)->>'transacao_id')::uuid;
+ select id into l from public.linhas_extrato_conta where user_id=u and id_externo='B1';
+ perform public.conciliar_linha_conta(l,'VINCULAR',t);
+
+ -- CA5: o que trava outubro aparece em outubro, mesmo sendo de setembro; o anterior à conta, não.
+ perform public.processar_transacao_completa('Solto de setembro',777,'DESPESA','PIX',null,'2026-09-15',1);
+ perform public.processar_transacao_completa('Antes da conta',888,'DESPESA','PIX',null,'2026-08-30',1);
+ r:=public.consultar_conta_bancaria(a,'2026-10-01','2026-10-31');
+ if jsonb_array_length(r->'sem_conta')<>1 or r->'sem_conta'->0->>'descricao'<>'Solto de setembro' or (r->>'sem_conta_total')::int<>1 then raise exception 'CA5: lista diverge da trava: %',r->'sem_conta';end if;
+
+ -- CA3: fatura quitada fora das contas também trava, porque a linha pode ter virado gasto antes.
+ l:=(select id from public.linhas_extrato_conta where user_id=u and id_externo='F1');
+ perform public.desfazer_conciliacao_conta(l);
+ r:=public.consultar_conta_bancaria(a,'2026-10-01','2026-10-31');
+ if not exists(select 1 from jsonb_array_elements(r->'sem_conta') x where x->>'forma_pagamento'='FATURA' and (x->>'valor_total')::bigint=500000) then raise exception 'CA3: fatura quitada fora da lista';end if;
+
+ -- CA9: o boleto em aberto fica na competência, para o selo.
+ select count(*) into n from public.vw_lancamentos_sem_conta where user_id=u and em_aberto and competencia='2026-09-01' and data='2026-10-05';
+ if n<>1 then raise exception 'CA9: boleto em aberto sem competência';end if;
+ if has_function_privilege('authenticated','public.fn_motivo_sem_nova(uuid,uuid,text,bigint,date)','execute') or has_function_privilege('anon','public.fn_motivo_sem_nova(uuid,uuid,text,bigint,date)','execute') then raise exception 'função interna exposta';end if;
+ raise notice 'OK: 11/11 asserts boleto em aberto, fatura, estorno, transferência, lista e selo';
 end $$;
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000f2"}',true);

@@ -39,7 +39,7 @@ export async function consultarParaOndeFoi(db: SupabaseClient<Database>, ultimo:
       return q.abortSignal(prazo());
     }),
     lerTodasPaginas((cursor, n) => {
-      let q = db.from("vw_lancamentos_sem_conta").select("id,data,valor_total,tipo,forma_pagamento").gte("data", inicio).lt("data", fim).order("id").limit(n);
+      let q = db.from("vw_lancamentos_sem_conta").select("id,data,competencia,em_aberto,valor_total,tipo,forma_pagamento").or(`and(data.gte.${inicio},data.lt.${fim}),and(competencia.gte.${inicio},competencia.lt.${fim})`).order("id").limit(n);
       if (cursor) q = q.gt("id", cursor);
       return q.abortSignal(prazo());
     }),
@@ -50,7 +50,7 @@ export async function consultarParaOndeFoi(db: SupabaseClient<Database>, ultimo:
     cortes: sugerirCortes(destinos),
     selos: meses.map((m) => seloMes(coberturaMes(m, contas, cartoes, lotes, pendentes), soltos)),
     dinheiroVivo: soltos.reduce((s, l) => s + (l.forma_pagamento === "DINHEIRO" && l.tipo === "DESPESA" ? l.valor_total : 0), 0),
-    periodo: { de: inicio, ate: new Date(Date.parse(fim) - 86400000).toISOString().slice(0, 10) },
+    ate: new Date(Date.parse(fim) - 86400000).toISOString().slice(0, 10),
   };
 }
 export type DadosParaOndeFoi = Awaited<ReturnType<typeof consultarParaOndeFoi>>;

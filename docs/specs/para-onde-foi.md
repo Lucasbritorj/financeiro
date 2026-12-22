@@ -9,17 +9,17 @@ O app precisa mostrar o destino do dinheiro nos últimos 3 meses e apontar até 
 
 ## Critérios de aceite
 ### Gasto sem repetição
-- **CA1:** Dado um gasto à vista já lançado sem conta, quando a linha do extrato de mesmo valor, sinal e data até 3 dias for marcada NOVA, então a RPC recusa com FW409 e pede o vínculo; o total de gastos não muda.
+- **CA1:** Dado um gasto à vista já lançado sem conta, quando a linha do extrato de mesmo valor, sinal e data até 3 dias for marcada NOVA, então a RPC recusa com FW409 e pede o vínculo; o total de gastos não muda. O mesmo vale para boleto em aberto (vencimento até 15 dias), fatura de cartão de mesmo valor (vencimento até 10 dias, ou pagamento até 3) e transferência entre contas próprias. Se for mesmo outro gasto, a dica manda lançar em Transações e vincular.
 - **CA2:** Dada uma linha registrada como NOVA e depois desfeita, quando for marcada NOVA de novo, então a RPC recusa (o lançamento anterior foi preservado) e vincular funciona.
-- **CA3:** Dado um lançamento por Pix, débito, transferência ou boleto pago, sem movimento bancário e com data entre o saldo inicial da conta e a data de fechamento, quando a conta for fechada, então a RPC recusa com FW409, mesmo com saldo igual.
+- **CA3:** Dado um lançamento por Pix, débito, transferência ou boleto pago, ou uma fatura quitada, sem movimento bancário e com data entre o saldo inicial da conta e a data de fechamento, quando a conta for fechada, então a RPC recusa com FW409, mesmo com saldo igual.
 - **CA4:** Dinheiro vivo não bloqueia CA1 nem CA3, porque não aparece no extrato.
-- **CA5:** A conferência lista os lançamentos do mês sem movimento e não oferece "Registrar nova" quando há candidato para vincular.
+- **CA5:** A conferência lista tudo o que trava o fechamento, desde o início da conta até o fim do mês escolhido, e não oferece "Registrar nova" quando a trava recusaria; o motivo exibido vem da mesma função do banco.
 - **CA6:** Um titular não vê nem é bloqueado por lançamento de outro.
 
 ### Tela "Para onde foi"
 - **CA7:** Mostra 3 meses completos (o último é o mês anterior ao atual, com navegação), por categoria e, dentro dela, por estabelecimento. A soma de cada mês é igual às saídas do Dashboard.
 - **CA8:** Mostra até 3 cortes, do maior para o menor, em reais por mês, com a conta que gerou cada um. Dois cortes nunca usam a mesma despesa.
-- **CA9:** Cada mês tem selo "conferido" ou "parcial" com o que falta. Lançamento sem conta deixa o mês parcial. Com mês parcial, os cortes aparecem como prévia.
+- **CA9:** Cada mês tem selo "conferido" ou "parcial" com o que falta. Lançamento sem conta deixa parcial o mês em que conta como gasto e o mês em que foi pago; boleto em aberto, o mês em que conta como gasto. Com mês parcial, os cortes aparecem como prévia.
 - **CA10:** Mostra o total sem categoria com atalho para classificar.
 
 ## Regra dos cortes
@@ -42,6 +42,7 @@ IA (próxima obra), bloquear orçamento, investimentos, saque em dinheiro como c
 - Lançamento de conta que não está cadastrada → bloqueia o fechamento → a mensagem diz para vincular, corrigir ou cadastrar a outra conta.
 - Compra do fim do mês que o banco só lança no mês seguinte → fechamento espera o próximo extrato → é o preço de não fechar com número incerto.
 - Extrato faltando parece economia → corte falso → selo parcial e aviso de prévia.
+- Fatura paga só em parte → o valor do banco não bate com o da fatura → não há vínculo automático; o pagamento parcial fica fora desta obra.
 - Tela publicada antes da migração → consulta falha → instalar a migração primeiro.
 
 **Onde o pedido pode não ser o melhor caminho:** saque marcado como despesa mais compras em dinheiro lançadas à mão ainda contam duas vezes. A tela avisa quando há lançamento em dinheiro; resolver exige uma conta "carteira".

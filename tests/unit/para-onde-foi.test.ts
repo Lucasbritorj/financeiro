@@ -87,10 +87,14 @@ test('CA8: corte abaixo de R$ 20 e janela vazia não aparecem', () => {
 
 test('CA9: lançamento sem conta deixa o mês parcial; dinheiro vivo não', () => {
   const completo = { mes: '2026-10', completo: true, faltas: [] };
-  const solto = { data: '2026-10-05', valor_total: 1000, forma_pagamento: 'PIX' };
+  const solto = { data: '2026-10-05', competencia: '2026-10-05', em_aberto: false, forma_pagamento: 'PIX' };
   assert.equal(seloMes(completo, []).conferido, true);
   assert.equal(seloMes(completo, [{ ...solto, forma_pagamento: 'DINHEIRO' }]).conferido, true);
-  assert.equal(seloMes(completo, [{ ...solto, data: '2026-11-05' }]).conferido, true);
+  assert.equal(seloMes(completo, [{ ...solto, data: '2026-11-05', competencia: '2026-11-05' }]).conferido, true);
+  // Boleto de outubro pago em novembro conta como gasto de outubro.
+  assert.equal(seloMes(completo, [{ ...solto, data: '2026-11-05' }]).conferido, false);
+  assert.match(seloMes(completo, [{ ...solto, data: '2026-11-05', em_aberto: true }]).faltas[0], /1 boleto em aberto/);
+  assert.equal(seloMes(completo, [{ ...solto, competencia: '2026-09-01', em_aberto: true }]).conferido, true);
   const parcial = seloMes(completo, [solto, solto]);
   assert.equal(parcial.conferido, false);
   assert.match(parcial.faltas[0], /2 lançamentos/);

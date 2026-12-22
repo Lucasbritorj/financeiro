@@ -99,11 +99,21 @@ export function sugerirCortes(d: Destinos): Corte[] {
   }).sort((a, b) => b.valor - a.valor || a.nome.localeCompare(b.nome)).slice(0, 3);
 }
 
-export type LancamentoSolto = { data: string | null; valor_total: number; forma_pagamento: string };
+export type LancamentoSolto = { data: string; competencia: string; em_aberto: boolean; forma_pagamento: string };
 
-/** Conferido = contas fechadas, faturas importadas e nenhum lançamento fora das contas. */
+/**
+ * Conferido = contas fechadas, faturas importadas e nenhum gasto do mês fora das contas.
+ * O lançamento pesa no mês em que conta como gasto e no mês em que o dinheiro saiu.
+ */
 export function seloMes(cobertura: { mes: string; completo: boolean; faltas: string[] }, soltos: readonly LancamentoSolto[]) {
-  const n = soltos.filter((s) => s.forma_pagamento !== "DINHEIRO" && s.data?.slice(0, 7) === cobertura.mes).length;
-  const faltas = n ? [`${n} ${n === 1 ? "lançamento não está" : "lançamentos não estão"} em nenhuma conta e pode haver repetição.`, ...cobertura.faltas] : cobertura.faltas;
-  return { mes: cobertura.mes, conferido: cobertura.completo && n === 0, faltas };
+  const noMes = (d: string) => d.slice(0, 7) === cobertura.mes;
+  const pendentes = soltos.filter((s) => s.forma_pagamento !== "DINHEIRO");
+  const pagos = pendentes.filter((s) => !s.em_aberto && (noMes(s.competencia) || noMes(s.data))).length;
+  const abertos = pendentes.filter((s) => s.em_aberto && noMes(s.competencia)).length;
+  const faltas = [
+    ...(pagos ? [`${pagos} ${pagos === 1 ? "lançamento não está" : "lançamentos não estão"} em nenhuma conta e pode haver repetição.`] : []),
+    ...(abertos ? [`${abertos} ${abertos === 1 ? "boleto em aberto" : "boletos em aberto"}: quite e vincule ao extrato.`] : []),
+    ...cobertura.faltas,
+  ];
+  return { mes: cobertura.mes, conferido: cobertura.completo && faltas.length === 0, faltas };
 }

@@ -14,9 +14,10 @@ function explicar(c: Corte): string {
 }
 
 export default function ParaOndeFoi({ dados }: { dados: DadosParaOndeFoi }) {
-  const { destinos: d, cortes, selos, dinheiroVivo, periodo } = dados;
+  const { destinos: d, cortes, selos, dinheiroVivo, ate } = dados;
   const previa = selos.some((s) => !s.conferido);
-  const semCategoria = `/transacoes?categoria=sem&tipo=DESPESA&de=${periodo.de}&ate=${periodo.ate}`;
+  // Sem data inicial: parcela de compra antiga também entra neste total.
+  const semCategoria = `/transacoes?categoria=sem&tipo=DESPESA&ate=${ate}`;
   return (
     <>
       <section aria-label="Total por mês" className="grid gap-3 sm:grid-cols-3">
