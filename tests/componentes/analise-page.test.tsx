@@ -1,6 +1,6 @@
 import { expect, test, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
-import { resumoDoMes } from "@/lib/insights";
+import { deslocarMes, nomeMes, resumoDoMes } from "@/lib/insights";
 import { mesCorrenteSaoPaulo } from "@/lib/dashboard-dados";
 const mocks = vi.hoisted(() => ({ select: vi.fn(), analisar: vi.fn(), from: vi.fn(), rpc: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ from: (t:string)=>{mocks.from(t);return {select:mocks.select};}, rpc: mocks.rpc }) }));
@@ -83,7 +83,7 @@ test("CA7 e CA8: mostra o texto inteiro, já em reais, sem descrição de lança
   expect(texto).toContain("Saídas: R$ 1.234,56");
   expect(texto).toContain("Entradas: R$ 4.000,00");
   // O histórico lê além da janela de 4 meses da Análise: julho aparece, setembro é mês sem dado.
-  expect(texto).toContain("julho de 2026: saídas R$ 300,00, sem renda lançada");
+  expect(texto).toContain("julho de 2026 (PARCIAL): saídas R$ 300,00, sem renda lançada");
   expect(texto).toContain("setembro de 2026: sem dados no app");
   // Mês encerrado, mas sem extrato nem conta: também é parcial.
   expect(texto).toContain("novembro de 2026 (PARCIAL: falta conferir extrato ou fatura)");
@@ -125,9 +125,29 @@ test("CA9: sem gasto no mês não há botão, a tela explica o que falta e nada 
 
 test("CA9: o mês corrente vai marcado como parcial e os cortes, como prévia quando falta conferir", async () => {
   const corrente = mesCorrenteSaoPaulo();
-  bancoFalso({ vw_movimentos_competencia: [{ ...MOVIMENTOS[2], data_compra: `${corrente}-02` }] });
+  bancoFalso({ vw_movimentos_competencia: [{ ...MOVIMENTOS[2], data_compra: `${corrente}-02` }, { ...MOVIMENTOS[2], id: "09", data_compra: `${deslocarMes(corrente, -1)}-02` }] });
   render(await AnalisePage({ searchParams: Promise.resolve({ resumo: "1" }) }));
   const texto = (screen.getByRole("textbox", { name: /Texto do resumo/ }) as HTMLTextAreaElement).value;
   expect(texto).toMatch(/\(PARCIAL: o mês ainda não acabou\)/);
   expect(texto).toContain("Aviso: prévia. Algum desses meses ainda não está conferido");
+});
+
+test("CA9: mês do histórico só fica sem a marca PARCIAL quando extrato e fatura foram conferidos", async () => {
+  bancoFalso({ vw_movimentos_competencia: MOVIMENTOS, contas_bancarias: [{ id: "a", nome: "Conta A", data_inicial: "2020-01-01", fechado_ate: "2026-07-31" }] });
+  render(await AnalisePage({ searchParams: Promise.resolve({ mes: "2026-11", resumo: "1" }) }));
+  const texto = (screen.getByRole("textbox", { name: /Texto do resumo/ }) as HTMLTextAreaElement).value;
+  expect(texto).toContain("julho de 2026: saídas R$ 300,00, sem renda lançada");
+  expect(texto).toContain("outubro de 2026 (PARCIAL): saídas R$ 400,00");
+});
+
+test("CA9: mês futuro na URL não vira mês completo: os cortes param no mês anterior ao corrente", async () => {
+  const corrente = mesCorrenteSaoPaulo();
+  const futuro = deslocarMes(corrente, 2);
+  const passado = deslocarMes(corrente, -1);
+  bancoFalso({ vw_movimentos_competencia: [corrente, passado, futuro].map((m, i) => ({ ...MOVIMENTOS[2], id: `2${i}`, data_compra: `${m}-02` })) });
+  render(await AnalisePage({ searchParams: Promise.resolve({ mes: futuro, resumo: "1" }) }));
+  const texto = (screen.getByRole("textbox", { name: /Texto do resumo/ }) as HTMLTextAreaElement).value;
+  const usados = texto.split("\n").find((l) => l.startsWith("Meses usados na média")) ?? "";
+  expect(usados).toBe(`Meses usados na média: ${nomeMes(passado)} de ${passado.slice(0, 4)}.`);
+  expect(texto).toMatch(/\(PARCIAL: o mês ainda não acabou\)/);
 });

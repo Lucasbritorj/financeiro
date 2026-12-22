@@ -35,6 +35,8 @@ export type CategoriaContexto = {
   gasto: number;
   orcamento: number | null;
   estourado: boolean;
+  /** Gasto sem categoria. O nome não basta: o usuário pode ter uma categoria chamada assim. */
+  sem_categoria: boolean;
 };
 
 export type MesContexto = {
@@ -65,7 +67,8 @@ export type ContextoAssistente = {
   total_transacoes_no_mes: number;
 };
 
-const MESES_HISTORICO = 6;
+/** Meses de histórico no contexto, além do mês escolhido. */
+export const MESES_HISTORICO = 6;
 
 /**
  * Agrega as transações do mês em números. Único caminho entre o banco e o
@@ -116,6 +119,7 @@ export function montarContexto(
       gasto: c.gasto,
       orcamento: c.orcamento,
       estourado: c.orcamento !== null && c.gasto > c.orcamento,
+      sem_categoria: c.id === null,
     })),
     historico: historicoBruto.map((h) => ({
       mes: h.mes,

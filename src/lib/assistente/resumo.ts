@@ -18,20 +18,20 @@ export type PrevisaoResumo = {
 
 export type EntradaResumo = {
   contexto: ContextoAssistente;
-  /** Meses (YYYY-MM) que têm algum lançamento no app. */
-  mesesComDados: readonly string[];
+  /** Meses do histórico (YYYY-MM) ainda não conferidos com extrato e fatura. */
+  mesesParciais: readonly string[];
   /** Por que os números do mês são prévia; null = mês encerrado e conferido. */
   parcial: string | null;
   /** Sem conta cadastrada, o caixa não reflete o saldo do banco. */
   semContas: boolean;
   cortes: readonly Corte[];
+  /** Janela dos cortes e, dela, os meses com gasto lançado: só eles entram na média. */
+  mesesCortes: readonly string[];
+  mesesUsados: readonly string[];
   /** Algum mês da janela dos cortes ainda não está conferido. */
   cortesPrevia: boolean;
   previsao: PrevisaoResumo | null;
 };
-
-// Nome que o contexto dá ao gasto sem categoria.
-const SEM_CATEGORIA = "Sem categoria";
 
 /** Reais com espaço comum: o espaço não separável do Intl atrapalha na hora de colar. */
 function reais(centavos: number): string {
@@ -58,7 +58,8 @@ function descreverCorte(corte: Corte): string {
   if (corte.regra === "MELHOR_MES") {
     return `${alvo}: média de ${reais(corte.media)} por mês; o menor mês foi ${mesExtenso(corte.mesMenor)}, com ${reais(corte.menor)}; ${economia}`;
   }
-  return `${alvo}: cortar pela metade as compras que variam, média de ${reais(corte.media)} por mês em cerca de ${corte.comprasMes} compras; ${economia}`;
+  const onde = corte.grupo.startsWith("lugar:") ? "" : "em um dos lugares desta categoria, ";
+  return `${alvo}: ${onde}cortar pela metade as compras que variam, média de ${reais(corte.media)} por mês em cerca de ${corte.comprasMes} compras; ${economia}`;
 }
 
 function secaoNumeros(c: ContextoAssistente): string[] {
@@ -80,24 +81,41 @@ function secaoCategorias(c: ContextoAssistente): string[] {
       : ` (orçamento ${reais(cat.orcamento)}, dentro do orçamento)`;
     linhas.push(`- ${nomeSeguro(cat.nome)}: ${reais(cat.gasto)}${orcamento}`);
   }
-  const sem = c.categorias.find((x) => x.nome === SEM_CATEGORIA)?.gasto ?? 0;
+  const sem = c.categorias.find((x) => x.sem_categoria)?.gasto ?? 0;
   if (sem * 10 >= c.saidas * 3) {
     linhas.push(`Aviso: ${reais(sem)} das saídas estão sem categoria. A leitura por categoria fica limitada.`);
   }
   return linhas;
 }
 
-function secaoHistorico(c: ContextoAssistente, mesesComDados: readonly string[]): string[] {
-  return ["HISTÓRICO DOS MESES ANTERIORES", ...c.historico.map((h) => !mesesComDados.includes(h.mes)
-    ? `- ${mesExtenso(h.mes)}: sem dados no app (não é zero: o mês não foi lançado)`
-    : h.entradas > 0
-      ? `- ${mesExtenso(h.mes)}: entradas ${reais(h.entradas)}, saídas ${reais(h.saidas)}, saldo ${reais(h.saldo)}`
-      : `- ${mesExtenso(h.mes)}: saídas ${reais(h.saidas)}, sem renda lançada`)];
+function secaoHistorico(c: ContextoAssistente, mesesParciais: readonly string[]): string[] {
+  // Quitação de fatura não conta como gasto: mês que só tem isso é mês sem dados.
+  const temDados = (h: { entradas: number; saidas: number }) => h.entradas > 0 || h.saidas > 0;
+  const parcial = (mes: string) => mesesParciais.includes(mes);
+  const linhas = c.historico.map((h) => {
+    if (!temDados(h)) return `- ${mesExtenso(h.mes)}: sem dados no app (não é zero: o mês não foi lançado)`;
+    const nome = `${mesExtenso(h.mes)}${parcial(h.mes) ? " (PARCIAL)" : ""}`;
+    return h.entradas > 0
+      ? `- ${nome}: entradas ${reais(h.entradas)}, saídas ${reais(h.saidas)}, saldo ${reais(h.saldo)}`
+      : `- ${nome}: saídas ${reais(h.saidas)}, sem renda lançada`;
+  });
+  return [
+    "HISTÓRICO DOS MESES ANTERIORES",
+    ...linhas,
+    ...(c.historico.some((h) => temDados(h) && parcial(h.mes)) ? ["Aviso: mês marcado como PARCIAL ainda não foi conferido com extrato e fatura. Pode faltar gasto; não leia a diferença como economia."] : []),
+  ];
 }
 
-function secaoCortes(cortes: readonly Corte[], previa: boolean): string[] {
+function secaoCortes({ cortes, cortesPrevia: previa, mesesCortes, mesesUsados }: EntradaResumo): string[] {
+  const lista = (meses: readonly string[]) => meses.map(mesExtenso).join(", ");
+  const fora = mesesCortes.filter((m) => !mesesUsados.includes(m));
   return [
-    "CORTES POSSÍVEIS (calculados pelo aplicativo sobre os últimos 3 meses completos)",
+    "CORTES POSSÍVEIS (calculados pelo aplicativo)",
+    ...(mesesUsados.length === 0 ? ["Nenhum mês completo com gasto lançado."] : [
+      `Meses usados na média: ${lista(mesesUsados)}.`,
+      ...(fora.length ? [`Fora da média, sem gasto lançado no app: ${lista(fora)}.`] : []),
+      ...(mesesUsados.length === 1 ? ["Aviso: Com um só mês não dá para separar parcela e conta fixa das compras que variam. Trate os cortes como hipótese a confirmar."] : []),
+    ]),
     ...(cortes.length === 0 ? ["Nenhum corte calculado com os dados atuais."] : cortes.map((c) => `- ${descreverCorte(c)}`)),
     ...(previa ? ["Aviso: prévia. Algum desses meses ainda não está conferido com extratos e faturas, então os valores podem mudar."] : []),
   ];
@@ -143,8 +161,8 @@ export function montarResumo(entrada: EntradaResumo): string | null {
     cabecalho,
     secaoNumeros(c),
     secaoCategorias(c),
-    secaoHistorico(c, entrada.mesesComDados),
-    secaoCortes(entrada.cortes, entrada.cortesPrevia),
+    secaoHistorico(c, entrada.mesesParciais),
+    secaoCortes(entrada),
     secaoPrevisao(entrada.previsao, entrada.semContas),
     PEDIDO,
   ].map((secao) => secao.join("\n")).join("\n\n");

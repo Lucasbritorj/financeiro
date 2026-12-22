@@ -28,10 +28,12 @@ function entrada(p: Partial<EntradaResumo> & { mes?: string; transacoes?: Transa
   const { mes = "2026-11", transacoes = TRANSACOES, ...resto } = p;
   return {
     contexto: montarContexto(transacoes, mes, HOJE),
-    mesesComDados: ["2026-10", "2026-11"],
+    mesesParciais: [],
     parcial: null,
     semContas: false,
     cortes: [],
+    mesesCortes: ["2026-09", "2026-10", "2026-11"],
+    mesesUsados: ["2026-09", "2026-10", "2026-11"],
     cortesPrevia: false,
     previsao: null,
     ...resto,
@@ -94,7 +96,7 @@ test("o texto pede para usar só os números dele, até 5 pontos, sem investimen
 });
 
 test("histórico mostra só meses com dado; mês sem dado vira linha própria, nunca zero", () => {
-  const texto = montarResumo(entrada({ mesesComDados: ["2026-10", "2026-11"] }));
+  const texto = montarResumo(entrada());
   assert.ok(texto);
   // Outubro: entradas R$ 4.000,00, saídas R$ 400,00.
   assert.match(texto, /outubro de 2026: entradas R\$ 4\.000,00, saídas R\$ 400,00, saldo R\$ 3\.600,00/);
@@ -131,7 +133,7 @@ test("cortes citam a categoria ou 'um lugar sem categoria', nunca o nome do luga
     assert.ok(!texto.toUpperCase().includes(lugar.toUpperCase()), `nome de lugar vazou: ${lugar}`);
   }
   assert.match(texto, /"Mercado": média de R\$ 800,00 por mês; o menor mês foi outubro de 2026, com R\$ 500,00; economia possível de R\$ 300,00 por mês/);
-  assert.match(texto, /"Lazer": cortar pela metade as compras que variam, média de R\$ 80,00 por mês em cerca de 4 compras; economia possível de R\$ 40,00 por mês/);
+  assert.match(texto, /"Lazer": em um dos lugares desta categoria, cortar pela metade as compras que variam, média de R\$ 80,00 por mês em cerca de 4 compras; economia possível de R\$ 40,00 por mês/);
   assert.match(texto, /um lugar sem categoria: cortar pela metade as compras que variam, média de R\$ 120,00 por mês em cerca de 5 compras; economia possível de R\$ 60,00 por mês/);
   assert.match(texto, /um lugar sem categoria: média de R\$ 90,00 por mês; o menor mês foi setembro de 2026, com R\$ 65,00; economia possível de R\$ 25,00 por mês/);
 });
@@ -178,4 +180,45 @@ test("sem conta cadastrada, a previsão avisa que o caixa pode não bater com o 
   const previsao = { ate: "2027-01-21", entradas: 0, saidas: 0, menorSaldo: 0, dataMenorSaldo: "2026-12-22", livreHoje: 0 };
   assert.match(montarResumo(entrada({ previsao, semContas: true })) ?? "", /Nenhuma conta cadastrada/);
   assert.doesNotMatch(montarResumo(entrada({ previsao, semContas: false })) ?? "", /Nenhuma conta cadastrada/);
+});
+
+test("CA9: mês do histórico que não foi conferido vai marcado como parcial", () => {
+  const texto = montarResumo(entrada({ mesesParciais: ["2026-10", "2026-09"] })) ?? "";
+  assert.match(texto, /outubro de 2026 \(PARCIAL\): entradas R\$ 4\.000,00/);
+  assert.match(texto, /setembro de 2026: sem dados no app/);
+  assert.match(texto, /mês marcado como PARCIAL ainda não foi conferido/);
+  assert.doesNotMatch(montarResumo(entrada()) ?? "", /PARCIAL/);
+});
+
+test("CA9: mês que só tem quitação de fatura é mês sem dados, não saída zero", () => {
+  const quitacao = t({ descricao: "Fatura", data_compra: "2026-09-10", valor_total: 90000, natureza: "LIQUIDACAO_FATURA" });
+  const texto = montarResumo(entrada({ transacoes: [...TRANSACOES, quitacao] })) ?? "";
+  assert.match(texto, /setembro de 2026: sem dados no app/);
+  assert.doesNotMatch(texto, /R\$ 0,00/);
+});
+
+test("CA9: os cortes dizem quais meses entraram na média e quais ficaram fora", () => {
+  const completo = montarResumo(entrada({ cortes: CORTES })) ?? "";
+  assert.match(completo, /CORTES POSSÍVEIS \(calculados pelo aplicativo\)\nMeses usados na média: setembro de 2026, outubro de 2026, novembro de 2026\./);
+  assert.doesNotMatch(completo, /Fora da média/);
+  const falta = montarResumo(entrada({ cortes: CORTES, mesesUsados: ["2026-11"] })) ?? "";
+  assert.match(falta, /Meses usados na média: novembro de 2026\./);
+  assert.match(falta, /Fora da média, sem gasto lançado no app: setembro de 2026, outubro de 2026\./);
+  const nenhum = montarResumo(entrada({ mesesUsados: [] })) ?? "";
+  assert.match(nenhum, /Nenhum mês completo com gasto lançado/);
+});
+
+test("aviso de sem categoria não depende do nome: categoria chamada 'Sem categoria' não conta", () => {
+  const homonima = { id: "c7", nome: "Sem categoria", cor: null, orcamento_mensal: null };
+  const so = [t({ descricao: "Loja X", data_compra: "2026-11-05", valor_total: 10000, categoria: homonima })];
+  assert.doesNotMatch(montarResumo(entrada({ transacoes: so })) ?? "", /das saídas estão sem categoria/);
+  const sem = [t({ descricao: "Loja X", data_compra: "2026-11-05", valor_total: 10000 })];
+  assert.match(montarResumo(entrada({ transacoes: sem })) ?? "", /R\$ 100,00 das saídas estão sem categoria/);
+});
+
+test("CA9: com um só mês na média, o texto avisa que não separa parcela nem conta fixa", () => {
+  const um = montarResumo(entrada({ mesesUsados: ["2026-11"] }))!;
+  assert.match(um, /Com um só mês não dá para separar parcela e conta fixa/);
+  const tres = montarResumo(entrada({ mesesUsados: ["2026-09", "2026-10", "2026-11"] }))!;
+  assert.doesNotMatch(tres, /Com um só mês/);
 });
