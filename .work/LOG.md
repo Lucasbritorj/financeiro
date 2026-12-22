@@ -1,20 +1,21 @@
 # Atualização das bibliotecas com falha de segurança (branch fix/dependencias-seguranca)
 
-2026-12-22 Prova: npm audit -> 0 vulnerabilidades (antes, em produção: 1 crítica, 3 altas, 1 moderada); npm run gate -> verde (656 unidade, 206 componentes, tipos, lint, build); npm ci -> 0; Lighthouse CI -> aprovado; em c34187a, antes de subir só o sharp: navegador 50 jornadas com login (inclui XLSX), 16 da tela de entrada e 2 de CSP aprovadas; smoke local -> verde.
-2026-12-22 Revisão: aprovado — revisão independente de c34187a, "aprovado com ressalvas", sem achado alto nem médio. O sharp foi corrigido depois dela (0.35.6), com gate e Lighthouse repetidos. Fica aberto: a troca forçada do unzipper contraria a faixa do exceljs; reconferir ao atualizar o exceljs.
+2026-12-22 Autorização: Lucas autorizou enviar ao GitHub, instalar a migração 20261221210000 no banco real com backup antes e publicar.
+2026-12-22 Prova: npm audit -> 0 vulnerabilidades (antes, em produção: 1 crítica, 3 altas, 1 moderada); npm run gate -> verde (656 unidade, 206 componentes, tipos, lint, build); npm ci -> 0; Lighthouse CI -> aprovado; em bfa944b, antes de subir só o sharp: navegador 50 jornadas com login (inclui XLSX), 16 da tela de entrada e 2 de CSP aprovadas; smoke local -> verde.
+2026-12-22 Revisão: aprovado — revisão independente de bfa944b, "aprovado com ressalvas", sem achado alto nem médio. O sharp foi corrigido depois dela (0.35.6), com gate e Lighthouse repetidos. Fica aberto: a troca forçada do unzipper contraria a faixa do exceljs; reconferir ao atualizar o exceljs.
 2026-12-22 Nota: o navegador 1243 do Playwright não estava na máquina; os testes locais usaram o 1259 já instalado. O CI baixa o próprio. Execução na Vercel só se confirma na prévia.
 
 # Entrega atual — Gasto sem repetição e tela Para onde foi
 
-2026-12-22 Prova: repetição em df6dca3: bash tests/sql/run_local.sh -> SQL SUITE VERDE; npm test -> 656 aprovados; npx vitest run -> 206 aprovados; tsc e build -> saída 0; eslint -> 0 erros; gitleaks nos 6 commits -> sem achados. Navegador não repetido hoje: os 50 aprovados de 2026-12-21 rodaram sobre o mesmo código.
-2026-12-22 Revisão: aprovado — revisão independente restrita a df6dca3, "aprovado com ressalvas", sem achado alto nem médio. Fica aberto um baixo: as opções de fatura mostram o vencimento, mas não são ordenadas por ele.
+2026-12-22 Prova: repetição em b844c62: bash tests/sql/run_local.sh -> SQL SUITE VERDE; npm test -> 656 aprovados; npx vitest run -> 206 aprovados; tsc e build -> saída 0; eslint -> 0 erros; gitleaks nos 6 commits -> sem achados. Navegador não repetido hoje: os 50 aprovados de 2026-12-21 rodaram sobre o mesmo código.
+2026-12-22 Revisão: aprovado — revisão independente restrita a b844c62, "aprovado com ressalvas", sem achado alto nem médio. Fica aberto um baixo: as opções de fatura mostram o vencimento, mas não são ordenadas por ele.
 2026-12-22 Pendência: npm audit --omit=dev -> 1 crítica, 3 altas e 1 moderada; publicação bloqueada até atualizar. Os 23 itens abertos do CHECKLIST são de obras anteriores (auditoria de segurança e conciliação de outubro) e não foram recertificados aqui.
 2026-12-21 Escopo: OBRA autorizada por Lucas ("Pode executar"); spec docs/specs/para-onde-foi.md; branch feat/para-onde-foi, base 94182f0. Só commits locais: nada enviado, instalado no banco real ou publicado.
 2026-12-21 Prova: bash tests/sql/run_local.sh -> SQL SUITE VERDE, incluindo 43 asserts desta obra; node --test tests/sql/contas-concorrencia.test.mjs -> 11 aprovados.
 2026-12-21 Prova: npm test -> 656 aprovados, 0 falhas; npx vitest run -> 206 aprovados em 29 arquivos; tsc e npm run build -> saída 0; eslint -> 0 erros, 43 avisos.
 2026-12-21 Prova: Playwright em banco local descartável -> 50 aprovados (celular 320 e computador 1440), incluindo pagar boleto pelo botão em outro dia e vincular ao extrato.
 2026-12-21 Prova: consulta da conferência com 300 linhas pendentes, 20 mil lançamentos e 189 faturas -> de 12 s para 0,7 s (JIT desligado só na função da trava).
-2026-12-21 Revisão: aprovado — terceira rodada, eixos Spec e Padrões, commit 333a3d3, ambos "aprovado com ressalvas", sem achado alto. As duas ressalvas médias (desfazer não devolvia a data; boletos mensais iguais nas opções) e o histórico da fatura foram corrigidos depois, com teste que falha sem a correção; essa última correção não passou por nova revisão independente.
+2026-12-21 Revisão: aprovado — terceira rodada, eixos Spec e Padrões, commit cd7d6cb, ambos "aprovado com ressalvas", sem achado alto. As duas ressalvas médias (desfazer não devolvia a data; boletos mensais iguais nas opções) e o histórico da fatura foram corrigidos depois, com teste que falha sem a correção; essa última correção não passou por nova revisão independente.
 2026-12-21 Pendência: publicar segue reprovado enquanto npm audit --omit=dev acusar 1 crítica, 3 altas e 1 moderada, todas anteriores a esta branch (package.json não mudou). Aplicar a migração em transação única.
 
 # Histórico — Previsão, reservas assistidas e regras pessoais
