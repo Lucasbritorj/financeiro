@@ -12,6 +12,7 @@ import NavegacaoMovel from "@/components/navegacao-movel";
 const NAV_PRINCIPAL = [
   { href: "/dashboard", rotulo: "Dashboard" },
   { href: "/analise", rotulo: "Análise" },
+  { href: "/para-onde-foi", rotulo: "Para onde foi" },
   { href: "/planejamento", rotulo: "Planejamento" },
   { href: "/transacoes", rotulo: "Transações" },
   { href: "/assinaturas", rotulo: "Assinaturas" },
@@ -20,7 +21,7 @@ const NAV_PRINCIPAL = [
   { href: "/importar", rotulo: "Importar" },
   { href: "/cofrinhos", rotulo: "Cofrinhos" },
 ];
-const NAV_SECUNDARIA = [{ href: "/cartoes", rotulo: "Cartões" }];
+const NAV_SECUNDARIA = [{ href: "/cartoes", rotulo: "Cartões" }, { href: "/orcamentos", rotulo: "Orçamentos" }, { href: "/contas", rotulo: "Contas bancárias" }];
 
 export default async function ProtegidoLayout({
   children,

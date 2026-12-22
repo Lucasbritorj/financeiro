@@ -233,7 +233,7 @@ begin
 
   -- ============ BLOCO D: cofrinhos ============
   -- [D1] Criar meta + aportar => saldo atualizado.
-  v_cof := (public.criar_cofrinho('Viagem Japão', 1500000, 'MEDIO', date '2026-12-01')->>'cofrinho_id')::uuid;
+  v_cof := (public.criar_cofrinho('Viagem Japão', 1500000, 'MEDIO', ((now() at time zone 'America/Sao_Paulo')::date + 365))->>'cofrinho_id')::uuid;
   v_res := public.aportar_cofrinho(v_cof, 320000);
   if (v_res->>'saldo_atual')::bigint <> 320000 then
     raise exception 'FALHA [D1]: saldo pós-aporte = % (esperado 320000)', v_res->>'saldo_atual';
